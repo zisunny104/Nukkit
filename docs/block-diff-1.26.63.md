@@ -63,3 +63,11 @@ No item class yet (TODO, items not blocks in the new-block groups): minecraft:pi
 Done in feature/redstone-bulb-rod: copper bulb (lit and powered, toggles on a rising power edge, light by oxidation level; the lit/powered states did not exist before) and lightning rod (powered bit in the palette only, the core does not power it when struck, TODO).
 
 Buttons, pressure plates, levers, rails, hoppers, droppers, dispensers, observers, pistons, torches and repeaters/comparators have at least the official number of states in the palette (the core palette has extra padding states). Not yet checked in code, needs a capture or a reading pass: charging directions, scheduled delays, strong versus weak power, piston push limits and block entity, observer pulse, hopper locking, daylight detector inversion, target block signal, sculk sensor, calibrated sculk sensor (1/3 and 1/12 states, no behavior), crafter (1/48, no behavior).
+
+## Redstone code reading (not verified in game)
+
+- Repeater and comparator share `BlockRedstoneDiode`: delay by schedule, lock check hook (`isLocked`), side input from power sources. Reads like the usual port; no error found by reading, delay values and lock behavior still need an in-game check.
+- Piston: push limit of 12 blocks is present in `BlockPistonBase`. Block entity handling and the head/arm collision states (9 core states vs 6 official) not checked.
+- Observer: powers and watches the same side (`getBlockFace`), and `place` faces the observer along the player's look direction. In the official game the observer watches the side facing the player and outputs at the back. Needs a BDS capture before changing, since the stored direction convention is unknown.
+- Redstone torch: no burn-out logic (official torches burn out after 8 toggles within 60 ticks). Not implemented, TODO.
+- Strong/weak power and quasi-connectivity: not examined.
