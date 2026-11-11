@@ -68,3 +68,13 @@ Buttons, pressure plates, levers, rails, hoppers, droppers, dispensers, observer
 
 - Redstone wire mask change traced by reading: the signal is read only through `getPower()` (wire, `getWeakPower`, `getMaxCurrentStrength`) or `& 0x0F` (`BlockRedstoneDiode`, the only other reader of a wire's data). Repeater -> wire -> lamp goes through `getWeakPower` / `getRedstonePower`, none of which touches the connection bits. Connection refresh only writes when the bits change, so it cannot loop. No code unit test was run.
 - Not individually audited by reading: comparator, detector/powered/activator rails, dropper, dispenser, hopper, note block, target block, daylight detector, quasi-connectivity, observer direction (needs a capture).
+
+## Redstone component review (read, not run)
+
+- Repeater: delay 2/4/6/8 ticks, lock by powered diodes on the sides, delay cycle on use: matches the usual behavior, no change.
+- Comparator: fixed in feature/redstone-comparator (powered only when input beats the side power; equal only in compare mode). Output strength in subtract mode and block entity output were fine.
+- Piston: fixed in feature/redstone-piston (downward piston excluded the wrong face from power). Push limit 12 present. Slime and honey blocks do not drag neighbours (code disabled in `BlocksCalculator`), TODO. Unpushable blocks depend on each block's `canBePushed`.
+- Dispenser and dropper: fixed in feature/redstone-dispenser (`triggered` was cleared at the dispense, so continued power re-fired on every redstone update).
+- Hopper: cooldown 8 ticks, locked while powered, facing rule (clicked face opposite, never up) all fine. The enabled bit change is not sent to the client.
+- Observer: direction convention unclear (see above), needs a capture; left as is.
+- Not reviewed: rails, note block, target block, daylight detector, quasi-connectivity.
