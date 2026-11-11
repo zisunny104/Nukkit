@@ -44,3 +44,8 @@ chorus（`BlockChorusPlant`、`BlockChorusFlower`）
 - 掉落：chorus plant 隨機掉 chorus fruit，silk touch 掉自己，與官方是否一致沒驗證。
 
 Note: the core palette keeps only the default `corner`/`connection_*` state per block (stairs 8 of 40 states, chorus plant 1 of 64). The client draws the corner/connection from the state it receives, so the core would have to compute these from the neighbours when sending the block. TODO after the round-2 capture confirms who sets them (server).
+
+## Round 3 (redstone)
+
+13. Observer: place one while looking north on level ground, one while looking south, one from above looking down, one from below looking up, then trigger each by changing the block in front of it (place and remove a block) -> UpdateBlock facing_direction / powered_bit, and which side the pulse leaves (a redstone lamp on each side). The core stores the player's look direction as the face and powers the opposite side; the official face points at the player.
+14. Piston: place one the same four ways and extend it -> UpdateBlock facing_direction against the player's look direction. The core stores the look direction and extends toward the player, so the stored value may be the reverse of the official one.
