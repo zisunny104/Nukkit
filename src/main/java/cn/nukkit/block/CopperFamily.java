@@ -34,7 +34,7 @@ public interface CopperFamily extends Oxidizable, Waxable {
 
     @Override
     default Block getStateWithOxidizationLevel(OxidizationLevel level) {
-        return Block.get(this.getFamilyIds()[(this.isWaxed() ? 4 : 0) + level.ordinal()], this.getDamage());
+        return this.stateAt((this.isWaxed() ? 4 : 0) + level.ordinal());
     }
 
     @Override
@@ -48,10 +48,14 @@ public interface CopperFamily extends Oxidizable, Waxable {
      */
     private boolean replaceKeepingBlockEntity(Block replacement) {
         Block self = (Block) this;
-        if (!self.getLevel().setBlock(self, replacement)) {
+        var level = self.getLevel();
+        boolean hasSpawnable = level.getBlockEntity(self) instanceof BlockEntitySpawnable;
+        // Send the new block before its block entity so the client does not discard the latter.
+        boolean replaced = hasSpawnable ? level.setBlock(self, replacement, true) : level.setBlock(self, replacement);
+        if (!replaced) {
             return false;
         }
-        cn.nukkit.blockentity.BlockEntity blockEntity = self.getLevel().getBlockEntity(self);
+        BlockEntity blockEntity = level.getBlockEntity(self);
         if (blockEntity instanceof BlockEntitySpawnable) {
             ((BlockEntitySpawnable) blockEntity).spawnToAll();
         }
@@ -64,10 +68,28 @@ public interface CopperFamily extends Oxidizable, Waxable {
             return true;
         }
         int index = this.indexInFamily() % 4 + (waxed ? 4 : 0);
-        return this.replaceKeepingBlockEntity(Block.get(this.getFamilyIds()[index], this.getDamage()));
+        return this.replaceKeepingBlockEntity(this.stateAt(index));
+    }
+
+    @Override
+    default boolean applyOxidizedState(Block block, Block replacement) {
+        if (replacement instanceof CopperFamily family && family.getFamilyIds() == this.getFamilyIds()) {
+            return this.replaceKeepingBlockEntity(replacement);
+        }
+        return Oxidizable.super.applyOxidizedState(block, replacement);
+    }
+
+    private Block stateAt(int index) {
+        if (CopperBlockIds.isShared(this.getId())) {
+            return Block.get(this.getId(), CopperBlockIds.withVariant(this.getDamage(), index));
+        }
+        return Block.get(this.getFamilyIds()[index], this.getDamage());
     }
 
     private int indexInFamily() {
+        if (CopperBlockIds.isShared(this.getId())) {
+            return CopperBlockIds.variant(this.getDamage());
+        }
         int[] ids = this.getFamilyIds();
         for (int i = 0; i < ids.length; i++) {
             if (ids[i] == this.getId()) {

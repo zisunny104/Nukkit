@@ -167,6 +167,11 @@ public abstract class Block extends Position implements Metadatable, Cloneable, 
     }
 
     public static Block getPrototype(int id, int meta) {
+        int fullId = BlockVariantIds.canonicalFullId(id, meta);
+        if (fullId != (id << DATA_BITS | meta)) {
+            id = fullId >> DATA_BITS;
+            meta = fullId & DATA_MASK;
+        }
         if (meta < CACHED_DATA_SIZE) {
             return fullList[(id * CACHED_DATA_SIZE) | meta];
         }
@@ -181,7 +186,7 @@ public abstract class Block extends Position implements Metadatable, Cloneable, 
             id = 255 - id;
         }
 
-        return fullList[id * CACHED_DATA_SIZE].clone();
+        return getPrototype(id, 0).clone();
     }
 
     public static Block get(int id, Integer meta) {

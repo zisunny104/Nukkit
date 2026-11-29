@@ -2,6 +2,7 @@ package cn.nukkit.level;
 
 import cn.nukkit.block.Block;
 import cn.nukkit.block.ConnectionBlock;
+import cn.nukkit.block.BlockVariantIds;
 import cn.nukkit.block.BlockWall;
 import cn.nukkit.block.custom.properties.BlockProperties;
 import cn.nukkit.block.properties.VanillaProperties;
@@ -217,6 +218,10 @@ public class GlobalBlockPalette {
         }
 
         blockPalette.registerState(id, data, runtimeId);
+        int canonical = BlockVariantIds.canonicalFullId(id, data);
+        if (canonical != (id << Block.DATA_BITS | data)) {
+            blockPalette.registerState(canonical >> Block.DATA_BITS, canonical & Block.DATA_MASK, runtimeId, true);
+        }
         return true;
     }
 

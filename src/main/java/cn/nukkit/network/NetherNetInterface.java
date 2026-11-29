@@ -117,7 +117,7 @@ public class NetherNetInterface implements AdvancedSourceInterface {
                                 .setServerName(info.getServerName())
                                 .setLevelName(info.getWorld())
                                 .setProtocol(ProtocolInfo.CURRENT_PROTOCOL)
-                                .setVersion(ProtocolInfo.MINECRAFT_VERSION_NETWORK)
+                                .setVersion(ProtocolInfo.MINECRAFT_VERSION_ADVERTISED)
                                 .setPlayerCount(info.getPlayerCount())
                                 .setMaxPlayerCount(info.getMaxPlayerCount())
                                 .setOnlineAuth(server.xboxAuth)

@@ -2,6 +2,7 @@ package cn.nukkit.item;
 
 import cn.nukkit.Nukkit;
 import cn.nukkit.block.Block;
+import cn.nukkit.block.BlockVariantIds;
 import cn.nukkit.block.custom.container.BlockStorageContainer;
 import cn.nukkit.nbt.tag.CompoundTag;
 import cn.nukkit.utils.material.MaterialType;
@@ -43,6 +44,9 @@ public class ItemBlock extends Item {
 
         if (this.block instanceof BlockStorageContainer) {
             ((BlockStorageContainer) this.block).setStorageFromItem(meta == null ? 0 : meta);
+        } else if (BlockVariantIds.isShared(this.block.getId())) {
+            // The item still carries its original per-color ID and its own metadata.
+            this.block = Block.get(this.id, BlockVariantIds.stateData(this.block.getId(), meta == null ? 0 : meta));
         } else {
             this.block.setDamage(meta);
         }

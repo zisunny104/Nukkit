@@ -79,12 +79,16 @@ public interface Oxidizable {
             BlockFadeEvent event = new BlockFadeEvent(block, nextBlock);
             block.getLevel().getServer().getPluginManager().callEvent(event);
             if (!event.isCancelled()) {
-                block.getLevel().setBlock(block, event.getNewState());
+                this.applyOxidizedState(block, event.getNewState());
             }
         }
         return type;
     }
 
+
+    default boolean applyOxidizedState(Block block, Block replacement) {
+        return block.getLevel().setBlock(block, replacement);
+    }
 
     default boolean onActivate(Item item, Player player) {
         if (item == null || player == null) {

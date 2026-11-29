@@ -108,7 +108,7 @@ public class BlockExposedCopperLantern extends BlockFlowable implements CopperFa
                 if (support instanceof BlockTrapdoor) {
                     return !((BlockTrapdoor) support).isTop() && !((BlockTrapdoor) support).isOpen();
                 }
-                if (support instanceof BlockSlab && (support.getDamage() & 0x08) == 0x00) {
+                if (support instanceof BlockSlab slab && !slab.hasTopBit()) {
                     return true;
                 }
                 if (support instanceof BlockStairs && (support.getDamage() & 0x04) == 0x00) {

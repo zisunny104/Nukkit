@@ -72,7 +72,7 @@ public class BlockCopperTrapdoor extends BlockTrapdoor implements Oxidizable, Wa
         if (this.getOxidizationLevel().equals(oxidizationLevel)) {
             return true;
         }
-        return this.level.setBlock(this, Block.get(this.getCopperId(this.isWaxed(), oxidizationLevel)));
+        return this.level.setBlock(this, this.getStateWithOxidizationLevel(oxidizationLevel));
     }
 
     @Override
@@ -80,7 +80,7 @@ public class BlockCopperTrapdoor extends BlockTrapdoor implements Oxidizable, Wa
         if (this.isWaxed() == waxed) {
             return true;
         }
-        return this.level.setBlock(this, Block.get(getCopperId(waxed, getOxidizationLevel())));
+        return this.level.setBlock(this, Block.get(getCopperId(waxed, getOxidizationLevel()), this.getDamage()));
     }
 
     @Override

@@ -1195,8 +1195,8 @@ public class Level implements ChunkManager, Metadatable, GeneratorTaskFactory {
             int existingLoaders = Math.max(0, this.chunkTickList.getOrDefault(index, 0));
             this.chunkTickList.put(index, existingLoaders + 1);
             for (int chunk = 0; chunk < chunksPerLoader; ++chunk) {
-                int dx = random.nextInt(randRange << 1) - randRange;
-                int dz = random.nextInt(randRange << 1) - randRange;
+                int dx = random.nextInt(-randRange, randRange + 1);
+                int dz = random.nextInt(-randRange, randRange + 1);
                 long hash = Level.chunkHash(dx + chunkX, dz + chunkZ);
                 if (!this.chunkTickList.containsKey(hash) && provider.isChunkLoaded(hash)) {
                     this.chunkTickList.put(hash, -1);
@@ -1238,6 +1238,11 @@ public class Level implements ChunkManager, Metadatable, GeneratorTaskFactory {
                         }
                         entity.scheduleUpdate();
                     }
+                }
+
+                // Entity scheduling above still runs when random block ticks are disabled.
+                if (tickSpeed <= 0) {
+                    continue;
                 }
 
                 if (this.useSections) {
@@ -2353,7 +2358,13 @@ public class Level implements ChunkManager, Metadatable, GeneratorTaskFactory {
             return null;
         }
 
-        if (!(block.canBeReplaced() || (hand instanceof BlockSlab && block instanceof BlockSlab && hand.getId() == block.getId()))) {
+        boolean mergingClickedSlab = hand instanceof BlockSlab slab && slab.canMergeAgainst(target, face);
+        if (mergingClickedSlab) {
+            block = target;
+            hand.position(block);
+        }
+
+        if (!mergingClickedSlab && !(block.canBeReplaced() || (hand instanceof BlockSlab && block instanceof BlockSlab && hand.getId() == block.getId()))) {
             return null;
         }
 
