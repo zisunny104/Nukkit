@@ -456,6 +456,10 @@ class Blocks {
         list[LIGHTNING_ROD] = BlockLightningRod.class; //567
         list[CRAFTER] = BlockCrafter.class; //568
         //
+        list[CAMERA_BLOCK] = BlockCamera.class; //242
+        list[217] = BlockStructureVoid.class;
+        list[720] = BlockClientRequestPlaceholder.class;
+        BlockElements.register(list);
         list[HEAVY_CORE] = BlockHeavyCore.class; //571
         list[DRIPSTONE_BLOCK] = BlockDripstone.class; //572
         list[ROOTED_DIRT] = BlockDirtRooted.class; //573
