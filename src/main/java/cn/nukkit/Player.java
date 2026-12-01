@@ -3706,6 +3706,12 @@ public class Player extends EntityHuman implements CommandSender, InventoryHolde
                     return;
                 }
                 Item item = block.toItem();
+                // A plain pick on a filled item frame takes what it shows, a pick with data takes the frame.
+                if (!pickRequestPacket.addUserData && block instanceof BlockItemFrame
+                        && this.level.getBlockEntityIfLoaded(this.chunk, this.temporalVector.setComponents(pickRequestPacket.x, pickRequestPacket.y, pickRequestPacket.z)) instanceof BlockEntityItemFrame frame
+                        && !frame.getItem().isNull()) {
+                    item = frame.getItem().clone();
+                }
                 if (pickRequestPacket.addUserData && this.isCreative()) {
                     BlockEntity blockEntity = this.getLevel().getBlockEntityIfLoaded(this.chunk, this.temporalVector.setComponents(pickRequestPacket.x, pickRequestPacket.y, pickRequestPacket.z));
                     if (blockEntity != null) {
