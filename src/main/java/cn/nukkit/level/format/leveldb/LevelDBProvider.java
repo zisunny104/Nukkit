@@ -823,7 +823,16 @@ public class LevelDBProvider implements LevelProvider {
 
     @Override
     public void doGarbageCollection() {
-        // Noop
+        // The Java LevelDB caches up to 1000 blocks for every table file and only drops them on a write, so a world
+        // that is read but never written (nobody online, web map drawing) fills the heap. An empty batch drops them.
+        if (this.closed) {
+            return;
+        }
+        try (WriteBatch batch = this.db.createWriteBatch()) {
+            this.db.write(batch);
+        } catch (IOException e) {
+            Server.getInstance().getLogger().error("Can not release the LevelDB block cache", e);
+        }
     }
 
     @Override
