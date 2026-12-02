@@ -287,7 +287,7 @@ public class BlockFire extends BlockFlowable {
         if (block != null) {
             if (block instanceof BlockStairs && (block.getDamage() & 4) == 4) {
                 return true;
-            } else if (block instanceof BlockSlab && (this.getDamage() & 0x08) > 0) {
+            } else if (block instanceof BlockSlab slab && slab.hasTopBit()) {
                 return true;
             } else if (block instanceof BlockSnowLayer && (block.getDamage() & 7) == 7) {
                 return true;
