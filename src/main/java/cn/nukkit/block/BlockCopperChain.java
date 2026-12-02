@@ -4,9 +4,7 @@ import cn.nukkit.item.Item;
 import cn.nukkit.item.ItemBlock;
 import cn.nukkit.utils.material.BlockType;
 
-import cn.nukkit.Player;
-
-public class BlockCopperChain extends BlockTransparentMeta implements CopperFamily {
+public class BlockCopperChain extends BlockCopperChainBase {
 
     public BlockCopperChain() {
         this(0);
@@ -45,26 +43,5 @@ public class BlockCopperChain extends BlockTransparentMeta implements CopperFami
     @Override
     public Item toItem() {
         return new ItemBlock(this, CopperBlockIds.stateData(this.getId(), this.getDamage()), 1);
-    }
-
-    @Override
-    public int[] getFamilyIds() {
-        return CopperFamilies.CHAIN;
-    }
-
-    @Override
-    public boolean canBeActivated() {
-        return true;
-    }
-
-    @Override
-    public boolean onActivate(Item item, Player player) {
-        return CopperFamily.super.onActivate(item, player) || super.onActivate(item, player);
-    }
-
-    @Override
-    public int onUpdate(int type) {
-        int result = CopperFamily.super.onUpdate(type);
-        return result != 0 ? result : super.onUpdate(type);
     }
 }

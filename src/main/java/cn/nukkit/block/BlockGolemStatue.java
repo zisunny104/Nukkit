@@ -15,7 +15,7 @@ import cn.nukkit.utils.Faceable;
  * A copper golem statue. Data: the facing (south, west, north, east), the pose is kept by the block entity.
  * TODO: turning back into a golem.
  */
-public abstract class BlockGolemStatue extends BlockTransparentMeta implements Faceable {
+public abstract class BlockGolemStatue extends BlockTransparentMeta implements Faceable, CopperFamily {
 
     private static final int POSE_COUNT = 4;
 
@@ -55,11 +55,26 @@ public abstract class BlockGolemStatue extends BlockTransparentMeta implements F
         return true;
     }
 
+    @Override
+    public int[] getFamilyIds() {
+        return CopperFamilies.GOLEM_STATUE;
+    }
+
+    @Override
+    public boolean onActivate(Item item, Player player) {
+        return CopperFamily.super.onActivate(item, player) || this.switchPose(item, player);
+    }
+
+    @Override
+    public int onUpdate(int type) {
+        int result = CopperFamily.super.onUpdate(type);
+        return result != 0 ? result : super.onUpdate(type);
+    }
+
     /**
      * Switches to the next pose. An axe is left alone, it only scrapes.
      */
-    @Override
-    public boolean onActivate(Item item, Player player) {
+    private boolean switchPose(Item item, Player player) {
         if (player == null || item.isAxe()
                 || !(this.getLevel().getBlockEntity(this) instanceof BlockEntityCopperGolemStatue statue)) {
             return false;
