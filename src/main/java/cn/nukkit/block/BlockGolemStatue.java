@@ -13,7 +13,7 @@ import cn.nukkit.utils.Faceable;
  * A copper golem statue. Data: the facing (south, west, north, east).
  * TODO: changing the pose by interacting, turning back into a golem.
  */
-public abstract class BlockGolemStatue extends BlockTransparentMeta implements Faceable {
+public abstract class BlockGolemStatue extends BlockTransparentMeta implements Faceable, CopperFamily {
 
     protected BlockGolemStatue(int meta) {
         super(meta);
@@ -88,5 +88,26 @@ public abstract class BlockGolemStatue extends BlockTransparentMeta implements F
     @Override
     public double getMaxY() {
         return this.y + 0.875;
+    }
+
+    @Override
+    public int[] getFamilyIds() {
+        return CopperFamilies.GOLEM_STATUE;
+    }
+
+    @Override
+    public boolean canBeActivated() {
+        return true;
+    }
+
+    @Override
+    public boolean onActivate(Item item, Player player) {
+        return CopperFamily.super.onActivate(item, player) || super.onActivate(item, player);
+    }
+
+    @Override
+    public int onUpdate(int type) {
+        int result = CopperFamily.super.onUpdate(type);
+        return result != 0 ? result : super.onUpdate(type);
     }
 }
