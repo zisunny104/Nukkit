@@ -5,6 +5,9 @@ import cn.nukkit.block.BlockID;
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2IntMaps;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import cn.nukkit.nbt.tag.CompoundTag;
 import lombok.Data;
 import lombok.extern.log4j.Log4j2;
 
@@ -15,6 +18,7 @@ public class BlockPalette {
     private final int protocol;
     private final Int2IntMap legacyToRuntimeId = new Int2IntOpenHashMap();
     private final Int2IntMap runtimeIdToLegacy = new Int2IntOpenHashMap();
+    private final Int2ObjectMap<CompoundTag> legacyToState = new Int2ObjectOpenHashMap<>();
     private volatile boolean locked;
 
     public BlockPalette(int protocol) {
@@ -27,6 +31,15 @@ public class BlockPalette {
         this.locked = false;
         this.legacyToRuntimeId.clear();
         this.runtimeIdToLegacy.clear();
+        this.legacyToState.clear();
+    }
+
+    /**
+     * Registers a block and keeps its palette entry, the entry is only referenced and not copied.
+     */
+    public void registerState(int blockId, int data, int runtimeId, CompoundTag blockState) {
+        this.registerState(blockId, data, runtimeId);
+        this.legacyToState.put(blockId << Block.DATA_BITS | data, blockState);
     }
 
     public void registerState(int blockId, int data, int runtimeId) {
@@ -45,6 +58,23 @@ public class BlockPalette {
         } else {
             this.runtimeIdToLegacy.putIfAbsent(runtimeId, legacyId);
         }
+    }
+
+    /**
+     * The vanilla state (name, states, version) of a block, as a copy; block entities that hold a block, like the flower pot and the
+     * item frame, send it to the client in this form instead of the legacy numeric ids.
+     *
+     * @return the state, or null when the palette has none for this block and data
+     */
+    public CompoundTag getState(int blockId, int data) {
+        CompoundTag entry = this.legacyToState.get(blockId << Block.DATA_BITS | data);
+        if (entry == null) {
+            return null;
+        }
+        return new CompoundTag()
+                .putString("name", entry.getString("name"))
+                .putCompound("states", entry.getCompound("states").copy())
+                .putInt("version", entry.getInt("version"));
     }
 
     public void lock() {
