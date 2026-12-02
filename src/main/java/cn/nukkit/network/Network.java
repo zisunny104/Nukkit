@@ -15,6 +15,7 @@ import java.net.ProtocolException;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.concurrent.atomic.LongAdder;
 
 /**
  * @author MagicDroidX
@@ -32,8 +33,13 @@ public class Network {
 
     private final Set<AdvancedSourceInterface> advancedInterfaces = new HashSet<>();
 
-    private double upload;
-    private double download;
+    private static final long STATISTICS_INTERVAL_NANOS = 5_000_000_000L;
+
+    private final LongAdder sentBytes = new LongAdder();
+    private final LongAdder receivedBytes = new LongAdder();
+    private long sampledAt = System.nanoTime();
+    private volatile double upload;
+    private volatile double download;
 
     private String name;
     private String subName;
@@ -43,24 +49,37 @@ public class Network {
         this.server = server;
     }
 
-    @Deprecated
-    public void addStatistics(double upload, double download) {
-        this.upload += upload;
-        this.download += download;
+    /** Counts game packet bytes; may be called from network threads. Transport overhead is not included. */
+    public void addStatistics(long sent, long received) {
+        this.sentBytes.add(sent);
+        this.receivedBytes.add(received);
     }
 
-    @Deprecated
+    /** @return bytes sent per second, averaged over the last interval */
     public double getUpload() {
         return upload;
     }
 
-    @Deprecated
+    /** @return bytes received per second, averaged over the last interval */
     public double getDownload() {
         return download;
     }
 
-    @Deprecated
+    /** Turns the counted bytes into rates once the interval has passed. */
+    public void updateStatistics() {
+        long now = System.nanoTime();
+        long elapsed = now - this.sampledAt;
+        if (elapsed < STATISTICS_INTERVAL_NANOS) {
+            return;
+        }
+        this.sampledAt = now;
+        this.upload = this.sentBytes.sumThenReset() * 1e9 / elapsed;
+        this.download = this.receivedBytes.sumThenReset() * 1e9 / elapsed;
+    }
+
     public void resetStatistics() {
+        this.sentBytes.reset();
+        this.receivedBytes.reset();
         this.upload = 0;
         this.download = 0;
     }
