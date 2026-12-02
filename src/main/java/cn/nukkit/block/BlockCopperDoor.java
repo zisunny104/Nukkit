@@ -5,6 +5,7 @@ import cn.nukkit.block.properties.OxidizationLevel;
 import cn.nukkit.item.Item;
 import cn.nukkit.item.ItemBlock;
 import cn.nukkit.item.ItemTool;
+import cn.nukkit.level.Level;
 import cn.nukkit.utils.BlockColor;
 
 public class BlockCopperDoor extends BlockDoor implements Oxidizable, Waxable {
@@ -76,7 +77,10 @@ public class BlockCopperDoor extends BlockDoor implements Oxidizable, Waxable {
 
     @Override
     public int onUpdate(int type) {
-        return Oxidizable.super.onUpdate(type) == 0 ? super.onUpdate(type) : 0;
+        if (type == Level.BLOCK_UPDATE_RANDOM) {
+            return this.isTop() ? 0 : Oxidizable.super.onUpdate(type);
+        }
+        return super.onUpdate(type);
     }
 
     @Override
@@ -94,7 +98,7 @@ public class BlockCopperDoor extends BlockDoor implements Oxidizable, Waxable {
         if (this.getOxidizationLevel().equals(oxidizationLevel)) {
             return true;
         }
-        return this.level.setBlock(this, Block.get(this.getCopperId(this.isWaxed(), oxidizationLevel)));
+        return this.replaceDoor(this.getStateWithOxidizationLevel(oxidizationLevel));
     }
 
     @Override
@@ -102,7 +106,34 @@ public class BlockCopperDoor extends BlockDoor implements Oxidizable, Waxable {
         if (this.isWaxed() == waxed) {
             return true;
         }
-        return this.level.setBlock(this, Block.get(getCopperId(waxed, getOxidizationLevel())));
+        return this.replaceDoor(Block.get(getCopperId(waxed, getOxidizationLevel()), this.getDamage()));
+    }
+
+    @Override
+    public boolean applyOxidizedState(Block block, Block replacement) {
+        if (replacement instanceof BlockCopperDoor door && door.isTop() == this.isTop()) {
+            return this.replaceDoor(replacement);
+        }
+        return Oxidizable.super.applyOxidizedState(block, replacement);
+    }
+
+    private boolean replaceDoor(Block replacement) {
+        Block otherHalf = this.isTop() ? this.down() : this.up();
+        if (!(otherHalf instanceof BlockCopperDoor door) || door.isTop() == this.isTop()) {
+            return false;
+        }
+
+        Block otherReplacement = Block.get(replacement.getId(), otherHalf.getDamage());
+        // Shape remains the same. Publish both halves without firing neighbor updates in between.
+        if (!this.level.setBlock(this, replacement, false, false)) {
+            return false;
+        }
+        if (otherReplacement.getFullId() != otherHalf.getFullId()
+                && !this.level.setBlock(otherHalf, otherReplacement, false, false)) {
+            this.level.setBlock(this, this.clone(), false, false);
+            return false;
+        }
+        return true;
     }
 
     @Override
