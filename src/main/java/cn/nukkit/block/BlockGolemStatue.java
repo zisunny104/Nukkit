@@ -55,11 +55,15 @@ public abstract class BlockGolemStatue extends BlockTransparentMeta implements F
         return true;
     }
 
+    @Override
+    public boolean onActivate(Item item, Player player) {
+        return CopperFamily.super.onActivate(item, player) || this.switchPose(item, player);
+    }
+
     /**
      * Switches to the next pose. An axe is left alone, it only scrapes.
      */
-    @Override
-    public boolean onActivate(Item item, Player player) {
+    private boolean switchPose(Item item, Player player) {
         if (player == null || item.isAxe()
                 || !(this.getLevel().getBlockEntity(this) instanceof BlockEntityCopperGolemStatue statue)) {
             return false;
@@ -124,16 +128,6 @@ public abstract class BlockGolemStatue extends BlockTransparentMeta implements F
     @Override
     public int[] getFamilyIds() {
         return CopperFamilies.GOLEM_STATUE;
-    }
-
-    @Override
-    public boolean canBeActivated() {
-        return true;
-    }
-
-    @Override
-    public boolean onActivate(Item item, Player player) {
-        return CopperFamily.super.onActivate(item, player) || super.onActivate(item, player);
     }
 
     @Override
