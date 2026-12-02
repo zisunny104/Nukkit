@@ -19,6 +19,8 @@ public interface ProtocolInfo {
     List<Integer> SUPPORTED_PROTOCOLS = Ints.asList(CURRENT_PROTOCOL);
 
     String MINECRAFT_VERSION_NETWORK = "1.26.60";
+    // Later 26.60 hotfixes still use protocol 2225. Keep the codec version separate from discovery.
+    String MINECRAFT_VERSION_ADVERTISED = "1.26.66";
     String MINECRAFT_VERSION = 'v' + MINECRAFT_VERSION_NETWORK;
 
     byte BATCH_PACKET = (byte) 0xff;
