@@ -1,6 +1,6 @@
 package cn.nukkit.block;
 
-public class BlockCopperChain extends BlockTransparentMeta {
+public class BlockCopperChain extends BlockCopperChainBase {
 
     public BlockCopperChain() {
         this(0);

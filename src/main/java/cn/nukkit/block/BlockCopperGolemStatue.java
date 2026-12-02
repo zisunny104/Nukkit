@@ -1,6 +1,6 @@
 package cn.nukkit.block;
 
-public class BlockCopperGolemStatue extends BlockTransparentMeta {
+public class BlockCopperGolemStatue extends BlockGolemStatue {
 
     public BlockCopperGolemStatue() {
         this(0);
