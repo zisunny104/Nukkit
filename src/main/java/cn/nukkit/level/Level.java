@@ -2305,7 +2305,13 @@ public class Level implements ChunkManager, Metadatable, GeneratorTaskFactory {
             return null;
         }
 
-        if (!(block.canBeReplaced() || (hand instanceof BlockSlab && block instanceof BlockSlab && hand.getId() == block.getId()))) {
+        boolean mergingClickedSlab = hand instanceof BlockSlab slab && slab.canMergeAgainst(target, face);
+        if (mergingClickedSlab) {
+            block = target;
+            hand.position(block);
+        }
+
+        if (!mergingClickedSlab && !(block.canBeReplaced() || (hand instanceof BlockSlab && block instanceof BlockSlab && hand.getId() == block.getId()))) {
             return null;
         }
 
