@@ -216,6 +216,7 @@ public class NetherNetPlayerSession extends SimpleChannelInboundHandler<Object> 
         }
 
         finalPayload.writeBytes(compressedPayload);
+        Server.getInstance().getNetwork().addStatistics(finalPayload.readableBytes(), 0);
         this.channel.writeAndFlush(finalPayload);
     }
 
@@ -258,6 +259,8 @@ public class NetherNetPlayerSession extends SimpleChannelInboundHandler<Object> 
         if (this.disconnectReason != null || !(msg instanceof ByteBuf buffer)) {
             return;
         }
+
+        Server.getInstance().getNetwork().addStatistics(0, buffer.readableBytes());
 
         try {
             if (!buffer.isReadable() || buffer.readableBytes() > MAX_INBOUND_BYTES) {
