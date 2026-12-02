@@ -3037,7 +3037,8 @@ public class Player extends EntityHuman implements CommandSender, InventoryHolde
                     PlayerInfo transportPlayer = channel.attr(NetherNetChildChannel.PLAYER_INFO).get();
                     if (loginChainData.getParsedIdentityPublicKey() == null
                             || TransportIdentityBinding.mismatch(channel, loginChainData.getParsedIdentityPublicKey()) != null
-                            || (server.xboxAuth && (transportPlayer == null || !loginChainData.getXUID().equals(transportPlayer.xuid())))) {
+                            || ((server.xboxAuth || loginChainData.isXboxAuthed())
+                            && (transportPlayer == null || !loginChainData.getXUID().equals(transportPlayer.xuid())))) {
                         server.getLogger().debug("NetherNet identity mismatch");
                         this.close("", "disconnectionScreen.notAuthenticated");
                         return;
