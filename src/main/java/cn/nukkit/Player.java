@@ -1806,6 +1806,13 @@ public class Player extends EntityHuman implements CommandSender, InventoryHolde
             block.onEntityCollide(this);
         }
 
+        this.crackBrittleIce();
+
+        // the freezing effect acts like standing in powder snow
+        if (powderSnow == null && this.hasEffect(Effect.FREEZING) && !this.isOnFire() && !this.wearsLeather()) {
+            powderSnow = Block.get(BlockID.POWDER_SNOW, 0, this);
+        }
+
         if (powderSnow != null) {
             this.inPowderSnowTicks++;
 
@@ -7409,5 +7416,14 @@ public class Player extends EntityHuman implements CommandSender, InventoryHolde
     public void closeFormWindows() {
         this.formWindows.clear();
         this.dataPacket(new ClientboundCloseFormPacket());
+    }
+
+    private boolean wearsLeather() {
+        for (Item armor : this.getInventory().getArmorContents()) {
+            if (armor instanceof ItemArmor && armor.getTier() == ItemArmor.TIER_LEATHER) {
+                return true;
+            }
+        }
+        return false;
     }
 }

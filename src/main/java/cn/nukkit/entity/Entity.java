@@ -1,5 +1,6 @@
 package cn.nukkit.entity;
 
+import cn.nukkit.block.BlockBrittleIce;
 import cn.nukkit.Player;
 import cn.nukkit.Server;
 import cn.nukkit.block.Block;
@@ -2405,11 +2406,31 @@ public abstract class Entity extends Location implements Metadatable {
         return true;
     }
 
+    /**
+     * Starts cracking the brittle ice this entity stands on.
+     */
+    protected void crackBrittleIce() {
+        if (!this.onGround || !BlockBrittleIce.cracks(this)) {
+            return;
+        }
+
+        int y = NukkitMath.floorDouble(this.boundingBox.getMinY() - 0.25);
+        for (int x = NukkitMath.floorDouble(this.boundingBox.getMinX()); x <= NukkitMath.floorDouble(this.boundingBox.getMaxX()); x++) {
+            for (int z = NukkitMath.floorDouble(this.boundingBox.getMinZ()); z <= NukkitMath.floorDouble(this.boundingBox.getMaxZ()); z++) {
+                if (this.level.getBlockIdAt(this.chunk, x, y, z) == BlockID.BRITTLE_ICE) {
+                    ((BlockBrittleIce) this.level.getBlock(x, y, z)).step();
+                }
+            }
+        }
+    }
+
     protected void checkBlockCollision() {
         if (this.noClip) return;
 
         Vector3 vector = new Vector3(0, 0, 0);
         boolean portal = false;
+
+        this.crackBrittleIce();
 
         for (Block block : this.getCollisionBlocks()) {
             if (block.getId() == Block.NETHER_PORTAL) {
