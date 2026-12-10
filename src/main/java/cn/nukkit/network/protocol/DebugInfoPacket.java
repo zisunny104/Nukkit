@@ -14,14 +14,14 @@ public class DebugInfoPacket extends DataPacket {
 
     @Override
     public void decode() {
-        this.entityId = this.getLLong();
+        this.entityId = this.getVarLong();
         this.data = this.getString();
     }
 
     @Override
     public void encode() {
         this.reset();
-        this.putLLong(this.entityId);
+        this.putVarLong(this.entityId);
         this.putString(this.data);
     }
 }
