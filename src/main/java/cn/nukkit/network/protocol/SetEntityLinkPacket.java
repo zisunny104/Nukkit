@@ -25,6 +25,7 @@ public class SetEntityLinkPacket extends DataPacket {
         this.type = (byte) this.getByte();
         this.immediate = (byte) this.getByte();
         this.riderInitiated = this.getBoolean();
+        this.vehicleAngularVelocity = this.getLFloat();
     }
 
     @Override

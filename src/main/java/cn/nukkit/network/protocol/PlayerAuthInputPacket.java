@@ -1,5 +1,6 @@
 package cn.nukkit.network.protocol;
 
+import cn.nukkit.math.BlockVector3;
 import cn.nukkit.math.Vector2;
 import cn.nukkit.math.Vector2f;
 import cn.nukkit.math.Vector3f;
@@ -84,14 +85,21 @@ public class PlayerAuthInputPacket extends DataPacket {
             }
 
             for (int i = 0; i < arraySize; i++) {
-                PlayerActionType type = PlayerActionType.from(this.getVarInt());
+                // every entry carries a position and a face, also the types that do not use them
+                int typeId = this.getVarInt();
+                BlockVector3 position = this.getSignedBlockPosition();
+                int face = this.getVarInt();
+                PlayerActionType type = PlayerActionType.fromOrNull(typeId);
+                if (type == null) {
+                    continue;
+                }
                 switch (type) {
                     case START_DESTROY_BLOCK:
                     case ABORT_DESTROY_BLOCK:
                     case CRACK_BLOCK:
                     case PREDICT_DESTROY_BLOCK:
                     case CONTINUE_DESTROY_BLOCK:
-                        this.blockActionData.add(new PlayerBlockActionData(type, this.getSignedBlockPosition(), this.getVarInt()));
+                        this.blockActionData.add(new PlayerBlockActionData(type, position, face));
                 }
             }
         }
