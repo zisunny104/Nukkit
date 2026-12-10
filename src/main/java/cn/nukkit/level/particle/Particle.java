@@ -115,6 +115,7 @@ public abstract class Particle extends Vector3 {
     public static final int TYPE_ORANGE_POPLAR_LEAVES = 102;
     public static final int TYPE_RED_POPLAR_LEAVES = 103;
     public static final int TYPE_YELLOW_POPLAR_LEAVES = 104;
+    public static final int TYPE_ICE_BALL_BREAK = 105;
 
     public Particle() {
         super(0, 0, 0);
