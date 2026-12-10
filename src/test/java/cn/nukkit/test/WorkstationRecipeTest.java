@@ -25,7 +25,13 @@ class WorkstationRecipeTest {
         var data = new Config(Config.YAML).loadFromStream(
                 getClass().getResourceAsStream("/recipes.json")).getRootSection();
         long expected = ((List<Map<String,Object>>) data.get("recipes")).stream()
-                .filter(recipe -> "stonecutter".equals(recipe.get("block"))).count();
+                .filter(recipe -> "stonecutter".equals(recipe.get("block")))
+                // outputs of blocks the core does not have yet are skipped on load
+                .filter(recipe -> {
+                    var output = ((List<Map<String,Object>>) recipe.get("output")).get(0);
+                    var entry = RuntimeItems.getMapping().fromRuntime((int) output.get("legacyId"));
+                    return entry != null && entry.getLegacyId() != 0;
+                }).count();
         var stonecutting = manager.getRecipes().stream()
                 .filter(recipe -> recipe instanceof StonecutterRecipe).map(recipe -> (StonecutterRecipe)recipe).toList();
         assertTrue(expected > 0);
@@ -41,6 +47,8 @@ class WorkstationRecipeTest {
         assertNotNull(manager.matchCampfireRecipe(Item.get(Item.RAW_BEEF)));
         int mixes = 0;
         for (var mix : (List<Map<String,Object>>)data.get("potionMixes")) {
+            // reagents the core does not have yet are skipped on load
+            if (RuntimeItems.getMapping().fromIdentifier((String)mix.get("reagentId")) == null) continue;
             Item input = item((String)mix.get("inputId"), (int)mix.get("inputMeta"));
             Item ingredient = item((String)mix.get("reagentId"), (int)mix.get("reagentMeta"));
             Item output = item((String)mix.get("outputId"), (int)mix.get("outputMeta"));
