@@ -1063,6 +1063,34 @@ public class BlockTypes {
     public static final BlockType WAXED_OXIDIZED_COPPER_CHAIN = register("minecraft:waxed_oxidized_copper_chain", BlockID.WAXED_OXIDIZED_COPPER_CHAIN);
     public static final BlockType WAXED_OXIDIZED_COPPER_CHEST = register("minecraft:waxed_oxidized_copper_chest", BlockID.WAXED_OXIDIZED_COPPER_CHEST);
     public static final BlockType WAXED_OXIDIZED_COPPER_GOLEM_STATUE = register("minecraft:waxed_oxidized_copper_golem_statue", BlockID.WAXED_OXIDIZED_COPPER_GOLEM_STATUE);
+    public static final BlockType CALCITE_SLAB = register("minecraft:calcite_slab", BlockID.CALCITE_SLAB);
+    public static final BlockType CALCITE_DOUBLE_SLAB = register("minecraft:calcite_double_slab", BlockID.CALCITE_DOUBLE_SLAB);
+    public static final BlockType CALCITE_STAIRS = register("minecraft:calcite_stairs", BlockID.CALCITE_STAIRS);
+    public static final BlockType CALCITE_WALL = register("minecraft:calcite_wall", BlockID.CALCITE_WALL);
+    public static final BlockType POLISHED_CALCITE = register("minecraft:polished_calcite", BlockID.POLISHED_CALCITE);
+    public static final BlockType POLISHED_CALCITE_SLAB = register("minecraft:polished_calcite_slab", BlockID.POLISHED_CALCITE_SLAB);
+    public static final BlockType POLISHED_CALCITE_DOUBLE_SLAB = register("minecraft:polished_calcite_double_slab", BlockID.POLISHED_CALCITE_DOUBLE_SLAB);
+    public static final BlockType POLISHED_CALCITE_STAIRS = register("minecraft:polished_calcite_stairs", BlockID.POLISHED_CALCITE_STAIRS);
+    public static final BlockType POLISHED_CALCITE_WALL = register("minecraft:polished_calcite_wall", BlockID.POLISHED_CALCITE_WALL);
+    public static final BlockType POLISHED_CALCITE_BRICKS = register("minecraft:polished_calcite_bricks", BlockID.POLISHED_CALCITE_BRICKS);
+    public static final BlockType POLISHED_CALCITE_BRICK_SLAB = register("minecraft:polished_calcite_brick_slab", BlockID.POLISHED_CALCITE_BRICK_SLAB);
+    public static final BlockType POLISHED_CALCITE_BRICK_DOUBLE_SLAB = register("minecraft:polished_calcite_brick_double_slab", BlockID.POLISHED_CALCITE_BRICK_DOUBLE_SLAB);
+    public static final BlockType POLISHED_CALCITE_BRICK_STAIRS = register("minecraft:polished_calcite_brick_stairs", BlockID.POLISHED_CALCITE_BRICK_STAIRS);
+    public static final BlockType POLISHED_CALCITE_BRICK_WALL = register("minecraft:polished_calcite_brick_wall", BlockID.POLISHED_CALCITE_BRICK_WALL);
+    public static final BlockType PACKED_ICE_BRICKS = register("minecraft:packed_ice_bricks", BlockID.PACKED_ICE_BRICKS);
+    public static final BlockType PACKED_ICE_BRICK_SLAB = register("minecraft:packed_ice_brick_slab", BlockID.PACKED_ICE_BRICK_SLAB);
+    public static final BlockType PACKED_ICE_BRICK_DOUBLE_SLAB = register("minecraft:packed_ice_brick_double_slab", BlockID.PACKED_ICE_BRICK_DOUBLE_SLAB);
+    public static final BlockType PACKED_ICE_BRICK_STAIRS = register("minecraft:packed_ice_brick_stairs", BlockID.PACKED_ICE_BRICK_STAIRS);
+    public static final BlockType PACKED_ICE_BRICK_WALL = register("minecraft:packed_ice_brick_wall", BlockID.PACKED_ICE_BRICK_WALL);
+    public static final BlockType SNOW_BRICKS = register("minecraft:snow_bricks", BlockID.SNOW_BRICKS);
+    public static final BlockType SNOW_BRICK_SLAB = register("minecraft:snow_brick_slab", BlockID.SNOW_BRICK_SLAB);
+    public static final BlockType SNOW_BRICK_DOUBLE_SLAB = register("minecraft:snow_brick_double_slab", BlockID.SNOW_BRICK_DOUBLE_SLAB);
+    public static final BlockType SNOW_BRICK_STAIRS = register("minecraft:snow_brick_stairs", BlockID.SNOW_BRICK_STAIRS);
+    public static final BlockType SNOW_BRICK_WALL = register("minecraft:snow_brick_wall", BlockID.SNOW_BRICK_WALL);
+    public static final BlockType CALCITE_PILLAR = register("minecraft:calcite_pillar", BlockID.CALCITE_PILLAR);
+    public static final BlockType CHISELED_PACKED_ICE = register("minecraft:chiseled_packed_ice", BlockID.CHISELED_PACKED_ICE);
+    public static final BlockType CHISELED_SOULSHALE = register("minecraft:chiseled_soulshale", BlockID.CHISELED_SOULSHALE);
+    public static final BlockType BRITTLE_ICE = register("minecraft:brittle_ice", BlockID.BRITTLE_ICE);
 
     private static BlockType register(String identifier, int legacyId) {
         return register(new BlockTypeImpl(identifier, legacyId));

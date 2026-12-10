@@ -607,6 +607,8 @@ public class LevelSoundEventPacket extends DataPacket {
     public static final int SOUND_BUCKET_EMPTY_LAND_ANIMAL = 608;
     public static final int SOUND_GEYSER_CONTINUOUS_ERUPTION_START = 609;
     public static final int SOUND_GEYSER_CONTINUOUS_ERUPTION_ACTIVE = 610;
+    public static final int SOUND_ICE_BALL_THROW = 617;
+    public static final int SOUND_RECORD_FLURRY = 618;
 
     public int sound;
     public float x;
@@ -1188,6 +1190,8 @@ public class LevelSoundEventPacket extends DataPacket {
         SOUND_ID.put(609, "geyser_continuous_eruption_start");
         SOUND_ID.put(610, "geyser_continuous_eruption_active");
         SOUND_ID.put(611, "undefined");
+        SOUND_ID.put(617, "ice_ball.throw");
+        SOUND_ID.put(618, "record.flurry");
         SOUND_ID.trim();
     }
 
