@@ -99,6 +99,7 @@ public class AddEntityPacket extends DataPacket {
             .put(79, "minecraft:dragon_fireball")
             .put(EntityArrow.NETWORK_ID, "minecraft:arrow")
             .put(EntitySnowball.NETWORK_ID, "minecraft:snowball")
+            .put(156, "minecraft:ice_ball")
             .put(EntityEgg.NETWORK_ID, "minecraft:egg")
             .put(EntityPainting.NETWORK_ID, "minecraft:painting")
             .put(EntityThrownTrident.NETWORK_ID, "minecraft:thrown_trident")
