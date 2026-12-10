@@ -420,5 +420,7 @@ class Items {
         list[PALE_OAK_SIGN] = ItemSignPaleOak.class; //852
         list[POPLAR_DOOR] = ItemDoorPoplar.class; //853
         list[POPLAR_SIGN] = ItemSignPoplar.class; //854
+        list[ICE_BALL] = ItemIceBall.class; //942
+        list[MUSIC_DISC_FLURRY] = ItemRecordFlurry.class; //943
     }
 }
