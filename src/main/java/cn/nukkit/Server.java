@@ -414,6 +414,11 @@ public class Server {
         this.ignoredPackets.addAll(getConfig().getStringList("debug.ignored-packets"));
 
         this.properties = new Config(this.dataPath + "server.properties", Config.PROPERTIES, new ServerProperties());
+        // "white-list" is the old name: it keeps working, only files without either get the new one
+        if (!this.properties.exists("allow-list") && !this.properties.exists("white-list")) {
+            this.properties.set("allow-list", false);
+            this.properties.save();
+        }
 
         // Should not be modified after startup
         this.useSnappy = this.getConfig("network.compression-use-snappy", false);
@@ -2883,7 +2888,7 @@ public class Server {
         this.isHardcore = this.getPropertyBoolean("hardcore", false);
         this.forceResources = this.getPropertyBoolean("force-resources", false);
         this.forceResourcesAllowOwnPacks = this.getPropertyBoolean("force-resources-allow-client-packs", false);
-        this.whitelistEnabled = this.getPropertyBoolean("white-list", false);
+        this.whitelistEnabled = this.getPropertyBoolean(this.properties.exists("allow-list") ? "allow-list" : "white-list", false);
         this.forceGamemode = this.getPropertyBoolean("force-gamemode", false);
         this.motd = this.getPropertyString("motd", "A Minecraft Server");
         this.viewDistance = this.getPropertyInt("view-distance", 10);
@@ -2925,7 +2930,6 @@ public class Server {
             put("difficulty", 2);
             put("hardcore", false);
             put("pvp", true);
-            put("white-list", false);
             put("generator-settings", "");
             put("level-name", "world");
             put("level-seed", "");

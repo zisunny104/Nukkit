@@ -2667,7 +2667,7 @@ public class Player extends EntityHuman implements CommandSender, InventoryHolde
     protected void processLogin() {
         String lowerName = this.iusername;
         if (!this.server.isWhitelisted(lowerName)) {
-            this.kick(PlayerKickEvent.Reason.NOT_WHITELISTED, this.server.getLanguage().translateString("disconnectionScreen.notAllowed"));
+            this.kick(PlayerKickEvent.Reason.NOT_WHITELISTED, "disconnectionScreen.notAllowed", false);
             return;
         } else if (this.isBanned()) {
             String reason = this.server.getNameBans().getEntires().get(lowerName).getReason();
