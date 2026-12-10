@@ -74,4 +74,8 @@ public enum PlayerActionType {
     public static PlayerActionType from(int id) {
         return VALUES[id];
     }
+
+    public static PlayerActionType fromOrNull(int id) {
+        return id >= 0 && id < VALUES.length ? VALUES[id] : null;
+    }
 }
