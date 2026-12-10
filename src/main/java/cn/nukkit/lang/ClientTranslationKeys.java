@@ -21,6 +21,7 @@ public final class ClientTranslationKeys {
         KEYS.put("commands.whitelist.reloaded", "commands.allowlist.reloaded");
         KEYS.put("commands.whitelist.add.success", "commands.allowlist.add.success");
         KEYS.put("commands.whitelist.remove.success", "commands.allowlist.remove.success");
+        KEYS.put("commands.spawnpoint.success", "commands.spawnpoint.success.single");
         KEYS.put("commands.xp.success.levels.minus", "commands.xp.success.negative.levels");
     }
 
