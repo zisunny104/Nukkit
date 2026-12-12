@@ -3,12 +3,13 @@ package cn.nukkit.nbt.tag;
 import cn.nukkit.nbt.stream.NBTInputStream;
 import cn.nukkit.nbt.stream.NBTOutputStream;
 import cn.nukkit.utils.Binary;
-import it.unimi.dsi.fastutil.bytes.ByteArrayList;
 
 import java.io.IOException;
 import java.util.Arrays;
 
 public class ByteArrayTag extends Tag {
+
+    private static final int SAFE_CHUNK = 65536;
 
     public byte[] data;
 
@@ -35,14 +36,19 @@ public class ByteArrayTag extends Tag {
     public void load(NBTInputStream dis, int nested) throws IOException {
         int length = dis.readInt();
 
-        if (dis.isReadSafely() && length > 64) {
-            ByteArrayList list = new ByteArrayList(64);
-
-            for (int i = 0; i < length; i++) {
-                list.add(dis.readByte());
+        if (dis.isReadSafely() && length > SAFE_CHUNK) {
+            // The buffer grows as the data arrives, so a false length cannot allocate much more than what is there
+            byte[] buffer = new byte[SAFE_CHUNK];
+            int read = 0;
+            while (read < length) {
+                if (read == buffer.length) {
+                    buffer = Arrays.copyOf(buffer, (int) Math.min(length, buffer.length * 2L));
+                }
+                int count = buffer.length - read;
+                dis.readFully(buffer, read, count);
+                read += count;
             }
-
-            data = list.toArray(new byte[0]);
+            data = buffer;
         } else {
             data = new byte[length];
             dis.readFully(data);
