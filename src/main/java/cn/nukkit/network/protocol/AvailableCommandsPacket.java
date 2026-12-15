@@ -98,9 +98,21 @@ public class AvailableCommandsPacket extends DataPacket {
         this.putUnsignedVarInt(postFixes.size());
         postFixes.forEach(this::putString);
 
+        // The client merges enums by name, so two enums with the same name and different values
+        // would overwrite each other's completion: keep the first name, number the later ones.
+        java.util.Set<String> usedEnumNames = new java.util.HashSet<>();
+        java.util.Map<CommandEnum, String> enumNames = new java.util.IdentityHashMap<>();
+        for (CommandEnum cmdEnum : enums) {
+            String enumName = cmdEnum.getName();
+            for (int n = 2; !usedEnumNames.add(enumName); n++) {
+                enumName = cmdEnum.getName() + "#" + n;
+            }
+            enumNames.put(cmdEnum, enumName);
+        }
+
         this.putUnsignedVarInt(enums.size());
         enums.forEach((cmdEnum) -> {
-            putString(cmdEnum.getName());
+            putString(enumNames.get(cmdEnum));
 
             List<String> values = cmdEnum.getValues();
             this.putUnsignedVarInt(values.size());
