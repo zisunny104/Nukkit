@@ -204,8 +204,13 @@ public class NetherNetInterface implements AdvancedSourceInterface {
             NetherNetPlayerSession nukkitSession = iterator.next();
             Player player = nukkitSession.getPlayer();
             if (nukkitSession.getDisconnectReason() != null) {
-                player.close(player.getLeaveMessage(), nukkitSession.getDisconnectReason(), false);
+                // Remove first and keep failures to this player: an exception here would shut the whole interface down
                 iterator.remove();
+                try {
+                    player.close(player.getLeaveMessage(), nukkitSession.getDisconnectReason(), false);
+                } catch (Exception e) {
+                    this.server.getLogger().error("Failed to close " + player.getName(), e);
+                }
             } else {
                 nukkitSession.serverTick();
             }
