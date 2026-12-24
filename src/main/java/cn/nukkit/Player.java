@@ -6762,7 +6762,8 @@ public class Player extends EntityHuman implements CommandSender, InventoryHolde
 
     @Override
     public void onChunkChanged(FullChunk chunk) {
-        this.usedChunks.remove(Level.chunkHash(chunk.getX(), chunk.getZ()));
+        // Keep the key so disconnecting still unregisters this loader; false only marks it for resending
+        this.usedChunks.replace(Level.chunkHash(chunk.getX(), chunk.getZ()), false);
     }
 
     /* Note: Update Level useChunkLoaderApi checks if more ChunkLoader API is ever used here */
