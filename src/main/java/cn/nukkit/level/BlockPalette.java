@@ -105,7 +105,13 @@ public class BlockPalette {
      */
     public CompoundTag getState(int blockId, int data) {
         CompoundTag state = this.legacyToState.get(blockId << Block.DATA_BITS | data);
-        return state == null ? null : state.copy();
+        if (state == null) {
+            return null;
+        }
+        return new CompoundTag()
+                .putString("name", state.getString("name"))
+                .putCompound("states", state.getCompound("states").copy())
+                .putInt("version", state.getInt("version"));
     }
 
     public Int2IntMap getLegacyToRuntimeIdMap() {
