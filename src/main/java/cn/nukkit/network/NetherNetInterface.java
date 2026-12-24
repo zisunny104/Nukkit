@@ -94,8 +94,8 @@ public class NetherNetInterface implements AdvancedSourceInterface {
                         QueryRegenerateEvent info = this.server.getQueryInformation();
 
                         return new PongData.Builder()
-                                .setServerName(info.getServerName())
-                                .setLevelName(info.getWorld())
+                                .setServerName(this.motdName != null ? this.motdName : info.getServerName())
+                                .setLevelName(this.motdSubName != null ? this.motdSubName : info.getWorld())
                                 .setProtocol(ProtocolInfo.CURRENT_PROTOCOL)
                                 .setVersion(ProtocolInfo.MINECRAFT_VERSION_NETWORK)
                                 .setPlayerCount(info.getPlayerCount())
@@ -164,6 +164,9 @@ public class NetherNetInterface implements AdvancedSourceInterface {
             throw new IllegalStateException("Failed to start NetherNet", failure);
         }
     }
+
+    private volatile String motdName;
+    private volatile String motdSubName;
 
     @Override
     public boolean process() {
@@ -277,6 +280,13 @@ public class NetherNetInterface implements AdvancedSourceInterface {
 
     @Override
     public void setName(String name) {
+        String[] parts = name.split("!@#", 2);
+        this.motdName = blankToNull(parts[0]);
+        this.motdSubName = parts.length > 1 ? blankToNull(parts[1]) : null;
+    }
+
+    private static String blankToNull(String text) {
+        return text.isBlank() || text.equals("null") ? null : text;
     }
 
     @Override
