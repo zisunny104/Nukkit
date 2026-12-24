@@ -1,6 +1,10 @@
 package cn.nukkit.test;
 
+import cn.nukkit.block.Block;
+import cn.nukkit.block.BlockID;
+import cn.nukkit.item.Item;
 import cn.nukkit.level.BlockPalette;
+import cn.nukkit.level.GlobalBlockPalette;
 import cn.nukkit.nbt.tag.CompoundTag;
 import org.junit.jupiter.api.Test;
 
@@ -30,5 +34,18 @@ class BlockPaletteStateTest {
         palette.registerState(37, 0, 5, new CompoundTag().putString("name", "a"));
         palette.clearStates();
         assertNull(palette.getState(37, 0));
+    }
+
+    @Test
+    void shippedPaletteKnowsTheStateOfAPlant() {
+        Block.init();
+        Item.init();
+        if (GlobalBlockPalette.getCurrentBlockPalette().getLegacyToRuntimeIdMap().isEmpty()) {
+            GlobalBlockPalette.init();
+        }
+
+        CompoundTag state = GlobalBlockPalette.getCurrentBlockPalette().getState(BlockID.RED_FLOWER, 0);
+        assertNotNull(state);
+        assertEquals("minecraft:poppy", state.getString("name"));
     }
 }

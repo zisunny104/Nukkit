@@ -74,8 +74,17 @@ public class NetherNetPlayerSession extends SimpleChannelInboundHandler<Object> 
     @Override
     public void userEventTriggered(ChannelHandlerContext ctx, Object evt) {
         if (evt instanceof TransportDisconnectReason) {
-            this.disconnect(evt.toString());
+            this.disconnect(describe((TransportDisconnectReason) evt));
         }
+    }
+
+    // The reason reaches the log and PlayerQuitEvent, so ordinary departures read as they did before NetherNet
+    private static String describe(TransportDisconnectReason reason) {
+        return switch (reason) {
+            case CLOSED_BY_REMOTE_PEER, DISCONNECTED -> Server.getInstance().getLanguage().translateString("disconnectionScreen.disconnected");
+            case TIMED_OUT, CONNECTION_LOST -> "Timed out";
+            default -> reason.name();
+        };
     }
 
     @Override

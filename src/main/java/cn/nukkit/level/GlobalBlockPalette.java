@@ -217,7 +217,7 @@ public class GlobalBlockPalette {
             return false;
         }
 
-        blockPalette.registerState(id, data, runtimeId);
+        blockPalette.registerState(id, data, runtimeId, state);
         int canonical = BlockVariantIds.canonicalFullId(id, data);
         if (canonical != (id << Block.DATA_BITS | data)) {
             blockPalette.registerState(canonical >> Block.DATA_BITS, canonical & Block.DATA_MASK, runtimeId, true);
