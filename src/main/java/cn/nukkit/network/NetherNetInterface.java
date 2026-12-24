@@ -114,8 +114,8 @@ public class NetherNetInterface implements AdvancedSourceInterface {
                         QueryRegenerateEvent info = this.server.getQueryInformation();
 
                         return new PongData.Builder()
-                                .setServerName(info.getServerName())
-                                .setLevelName(info.getWorld())
+                                .setServerName(this.motdName != null ? this.motdName : info.getServerName())
+                                .setLevelName(this.motdSubName != null ? this.motdSubName : info.getWorld())
                                 .setProtocol(ProtocolInfo.CURRENT_PROTOCOL)
                                 .setVersion(ProtocolInfo.MINECRAFT_VERSION_ADVERTISED)
                                 .setPlayerCount(info.getPlayerCount())
@@ -194,6 +194,9 @@ public class NetherNetInterface implements AdvancedSourceInterface {
         }
     }
 
+    private volatile String motdName;
+    private volatile String motdSubName;
+
     @Override
     public boolean process() {
         NetherNetPlayerSession session;
@@ -230,8 +233,13 @@ public class NetherNetInterface implements AdvancedSourceInterface {
             NetherNetPlayerSession nukkitSession = iterator.next();
             Player player = nukkitSession.getPlayer();
             if (nukkitSession.getDisconnectReason() != null) {
-                player.close(player.getLeaveMessage(), nukkitSession.getDisconnectReason(), false);
+                // Remove first and keep failures to this player: an exception here would shut the whole interface down
                 iterator.remove();
+                try {
+                    player.close(player.getLeaveMessage(), nukkitSession.getDisconnectReason(), false);
+                } catch (Exception e) {
+                    this.server.getLogger().error("Failed to close " + player.getName(), e);
+                }
             } else {
                 nukkitSession.serverTick();
             }
@@ -306,6 +314,13 @@ public class NetherNetInterface implements AdvancedSourceInterface {
 
     @Override
     public void setName(String name) {
+        String[] parts = name.split("!@#", 2);
+        this.motdName = blankToNull(parts[0]);
+        this.motdSubName = parts.length > 1 ? blankToNull(parts[1]) : null;
+    }
+
+    private static String blankToNull(String text) {
+        return text.isBlank() || text.equals("null") ? null : text;
     }
 
     @Override
