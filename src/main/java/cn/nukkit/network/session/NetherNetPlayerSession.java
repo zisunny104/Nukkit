@@ -81,7 +81,7 @@ public class NetherNetPlayerSession extends SimpleChannelInboundHandler<Object> 
     // The reason reaches the log and PlayerQuitEvent, so ordinary departures read as they did before NetherNet
     private static String describe(TransportDisconnectReason reason) {
         return switch (reason) {
-            case CLOSED_BY_REMOTE_PEER, DISCONNECTED -> "Disconnected from Server";
+            case CLOSED_BY_REMOTE_PEER, ABORTED_BY_REMOTE_PEER, DISCONNECTED -> "Disconnected from Server";
             case TIMED_OUT, CONNECTION_LOST -> "Timed out";
             default -> reason.name();
         };
