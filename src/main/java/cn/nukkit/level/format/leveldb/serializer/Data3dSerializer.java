@@ -24,7 +24,8 @@ public class Data3dSerializer {
             }
 
             for (int i = 0; i < dimensionData.getHeight() >> 4; i++) {
-                PalettedBlockStorage storage = chunk.getBiomeStorage(i);
+                // getBiomeStorage takes a section Y, not a palette index
+                PalettedBlockStorage storage = chunk.getBiomeStorage(i - dimensionData.getSectionOffset());
                 storage.writeToStorage(buffer);
             }
 
