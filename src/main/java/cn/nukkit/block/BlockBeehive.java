@@ -74,4 +74,15 @@ public class BlockBeehive extends BlockSolidMeta {
         this.setDamage(FACES[player != null ? player.getDirection().getHorizontalIndex() : 0]);
         return this.getLevel().setBlock(this, this, true, true);
     }
+
+    @Override
+    public boolean hasComparatorInputOverride() {
+        return true;
+    }
+
+    /** The honey level (0-5), data bits 2-4. */
+    @Override
+    public int getComparatorInputOverride() {
+        return Math.min(this.getDamage() >> 2 & 0x07, 5);
+    }
 }
