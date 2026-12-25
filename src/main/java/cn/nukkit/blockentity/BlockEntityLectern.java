@@ -103,6 +103,7 @@ public class BlockEntityLectern extends BlockEntitySpawnable {
 
         updateTotalPages();
         setDirty();
+        this.level.scheduleComparatorUpdate(this);
     }
 
     public int getLeftPage() {
@@ -124,6 +125,7 @@ public class BlockEntityLectern extends BlockEntitySpawnable {
     public void setRawPage(int page) {
         this.namedTag.putInt("page", Math.min(page, totalPages));
         setDirty();
+        this.level.scheduleComparatorUpdate(this);
 
         Block block = getLevelBlock();
         if (block instanceof BlockLectern) {

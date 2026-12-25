@@ -100,5 +100,11 @@ public class ChestInventory extends ContainerInventory {
         super.onSlotChange(index, before, send);
 
         this.getHolder().chunk.setChanged();
+
+        // A comparator next to either half reads the whole double chest
+        BlockEntityChest pair = this.getHolder().getPair();
+        if (pair != null && pair.level != null) {
+            pair.level.scheduleComparatorUpdate(pair);
+        }
     }
 }
