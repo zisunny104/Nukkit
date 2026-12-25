@@ -1,6 +1,7 @@
 package cn.nukkit.inventory;
 
 import cn.nukkit.Player;
+import cn.nukkit.blockentity.BlockEntity;
 import cn.nukkit.entity.Entity;
 import cn.nukkit.item.Item;
 import cn.nukkit.math.NukkitMath;
@@ -29,6 +30,18 @@ public abstract class ContainerInventory extends BaseInventory {
 
     public ContainerInventory(InventoryHolder holder, InventoryType type, Map<Integer, Item> items, Integer overrideSize, String overrideTitle) {
         super(holder, type, items, overrideSize, overrideTitle);
+    }
+
+    @Override
+    public void onSlotChange(int index, Item before, boolean send) {
+        super.onSlotChange(index, before, send);
+
+        if (this.getHolder() instanceof BlockEntity) {
+            BlockEntity blockEntity = (BlockEntity) this.getHolder();
+            if (!blockEntity.closed && blockEntity.level != null) {
+                blockEntity.level.scheduleComparatorUpdate(blockEntity);
+            }
+        }
     }
 
     @Override

@@ -221,6 +221,7 @@ public class Level implements ChunkManager, Metadatable, GeneratorTaskFactory {
     private final LongOpenHashSet chunkPopulationQueue = new LongOpenHashSet();
     private final LongOpenHashSet chunkPopulationLock = new LongOpenHashSet();
     private final LongOpenHashSet chunkGenerationQueue = new LongOpenHashSet();
+    private final Set<BlockVector3> comparatorUpdates = ConcurrentHashMap.newKeySet();
     private final int chunkGenerationQueueSize;
     private final int chunkPopulationQueueSize;
 
@@ -787,6 +788,7 @@ public class Level implements ChunkManager, Metadatable, GeneratorTaskFactory {
             this.chunkRequestCallback(data.timestamp, data.x, data.z, data.count, data.data, data.hash);
         }
 
+        this.processComparatorUpdates();
         this.updateBlockLight(this.lightQueue);
         this.checkTime();
 
@@ -1281,6 +1283,29 @@ public class Level implements ChunkManager, Metadatable, GeneratorTaskFactory {
 
             Vector3 sideVec = pos.getSideVec(side);
             this.getBlock(sideVec).onUpdate(BLOCK_UPDATE_REDSTONE);
+        }
+    }
+
+    /**
+     * Re-check the comparators reading this position on the next level tick. Use this when the comparator
+     * output of a block changes without its neighbours being updated (container contents, block entity data).
+     * Deferred so that filling or pairing an inventory cannot recurse into the comparator that is reading it.
+     */
+    public void scheduleComparatorUpdate(Vector3 v) {
+        this.comparatorUpdates.add(new BlockVector3(v.getFloorX(), v.getFloorY(), v.getFloorZ()));
+    }
+
+    private void processComparatorUpdates() {
+        if (this.comparatorUpdates.isEmpty()) {
+            return;
+        }
+
+        List<BlockVector3> positions = new ArrayList<>(this.comparatorUpdates);
+        positions.forEach(this.comparatorUpdates::remove);
+        for (BlockVector3 pos : positions) {
+            if (this.isChunkLoaded(pos.x >> 4, pos.z >> 4)) {
+                this.updateComparatorOutputLevel(pos.asVector3());
+            }
         }
     }
 
@@ -1883,6 +1908,9 @@ public class Level implements ChunkManager, Metadatable, GeneratorTaskFactory {
         }
 
         if (update) {
+            if (block.hasComparatorInputOverride() || blockPrevious.hasComparatorInputOverride()) {
+                this.scheduleComparatorUpdate(block);
+            }
             if (this.lightUpdatesEnabled && (blockPrevious.isTransparent() != block.isTransparent() || blockPrevious.getLightLevel() != block.getLightLevel())) {
                 addLightUpdate(x, y, z);
             }

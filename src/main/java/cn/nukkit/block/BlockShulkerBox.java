@@ -1,5 +1,7 @@
 package cn.nukkit.block;
 
+import cn.nukkit.inventory.InventoryHolder;
+import cn.nukkit.inventory.ContainerInventory;
 import cn.nukkit.Player;
 import cn.nukkit.blockentity.BlockEntity;
 import cn.nukkit.blockentity.BlockEntityShulkerBox;
@@ -114,6 +116,22 @@ public class BlockShulkerBox extends BlockTransparentMeta {
 
         BlockEntity.createBlockEntity(BlockEntity.SHULKER_BOX, this.getChunk(), nbt);
         return true;
+    }
+
+    @Override
+    public boolean hasComparatorInputOverride() {
+        return true;
+    }
+
+    @Override
+    public int getComparatorInputOverride() {
+        BlockEntity be = this.getLevel().getBlockEntity(this);
+
+        if (!(be instanceof InventoryHolder)) {
+            return 0;
+        }
+
+        return ContainerInventory.calculateRedstone(((InventoryHolder) be).getInventory());
     }
 
     @Override
