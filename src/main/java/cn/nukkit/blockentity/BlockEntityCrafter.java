@@ -110,6 +110,7 @@ public class BlockEntityCrafter extends BlockEntitySpawnable implements Inventor
         this.namedTag.putShort("disabled_slots", mask);
         this.chunk.setChanged();
         this.spawnToAll();
+        this.level.updateComparatorOutputLevel(this);
     }
 
     @Override
