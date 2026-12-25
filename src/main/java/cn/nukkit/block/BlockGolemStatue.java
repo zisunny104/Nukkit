@@ -83,6 +83,7 @@ public abstract class BlockGolemStatue extends BlockTransparentMeta implements F
         statue.namedTag.putInt("Pose", (statue.namedTag.getInt("Pose") + 1) % POSE_COUNT);
         statue.chunk.setChanged();
         statue.spawnToAll();
+        this.getLevel().updateComparatorOutputLevel(this);
         return true;
     }
 
@@ -134,5 +135,19 @@ public abstract class BlockGolemStatue extends BlockTransparentMeta implements F
     @Override
     public double getMaxY() {
         return this.y + 0.875;
+    }
+
+    @Override
+    public boolean hasComparatorInputOverride() {
+        return true;
+    }
+
+    /** 1 to 4 by pose. */
+    @Override
+    public int getComparatorInputOverride() {
+        if (this.getLevel().getBlockEntity(this) instanceof BlockEntityCopperGolemStatue statue) {
+            return Math.floorMod(statue.namedTag.getInt("Pose"), POSE_COUNT) + 1;
+        }
+        return 0;
     }
 }
