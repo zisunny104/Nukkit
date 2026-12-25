@@ -37,6 +37,17 @@ public class BlockCopperBulb extends BlockCopperBase {
     }
 
     @Override
+    public boolean hasComparatorInputOverride() {
+        return true;
+    }
+
+    /** 15 while lit, at every oxidation level. */
+    @Override
+    public int getComparatorInputOverride() {
+        return this.isLit() ? 15 : 0;
+    }
+
+    @Override
     public int onUpdate(int type) {
         if (type == Level.BLOCK_UPDATE_NORMAL || type == Level.BLOCK_UPDATE_REDSTONE) {
             boolean powered = this.level.isBlockPowered(this);
