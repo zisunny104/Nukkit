@@ -137,11 +137,18 @@ public abstract class BlockPistonBase extends BlockSolidMeta implements Faceable
                 if (block.getId() == AIR) {
                     this.level.setBlock(this.getSideVec(facing), Block.get(BlockID.AIR), true, true);
                 }
-                if (canPush(block, facing.getOpposite(), false) && (!(block instanceof BlockFlowable || block.breakWhenPushed()) || block.getId() == PISTON || block.getId() == STICKY_PISTON)) {
-                    if (this.doMove(false, null)) {
-                        this.updateBlockEntity(false);
+                boolean pulled = canPush(block, facing.getOpposite(), false) && (!(block instanceof BlockFlowable || block.breakWhenPushed()) || block.getId() == PISTON || block.getId() == STICKY_PISTON)
+                        && this.doMove(false, null);
+                if (!pulled) {
+                    // The head goes back also when nothing can be pulled or a plugin cancelled the pull
+                    int headId = this.level.getBlockIdAt((int) this.getSideVec(facing).x, (int) this.getSideVec(facing).y, (int) this.getSideVec(facing).z);
+                    if (headId == PISTON_HEAD || headId == PISTON_HEAD_STICKY) {
+                        this.level.setBlock(this.getSideVec(facing), Block.get(BlockID.AIR), true, true);
+                    } else {
+                        this.level.updateAround(this.getSideVec(facing));
                     }
                 }
+                this.updateBlockEntity(false);
             } else {
                 this.updateBlockEntity(false);
                 this.level.setBlock(getSideVec(facing), Block.get(BlockID.AIR), true, true);

@@ -2,6 +2,7 @@ package cn.nukkit.block;
 
 import cn.nukkit.Player;
 import cn.nukkit.blockentity.BlockEntity;
+import cn.nukkit.event.block.BlockDispenseEvent;
 import cn.nukkit.blockentity.BlockEntityDropper;
 import cn.nukkit.inventory.ContainerInventory;
 import cn.nukkit.inventory.Inventory;
@@ -149,6 +150,11 @@ public class BlockDropper extends BlockSolidMeta implements Faceable {
 
         if (target != null) {
             target = target.clone();
+            BlockDispenseEvent event = new BlockDispenseEvent(this, target.clone(), this.getSide(getBlockFace()));
+            this.level.getServer().getPluginManager().callEvent(event);
+            if (event.isCancelled()) {
+                return;
+            }
             drop(target);
 
             target.count--;
