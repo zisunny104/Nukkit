@@ -3,6 +3,8 @@ package cn.nukkit.block;
 import cn.nukkit.Player;
 import cn.nukkit.blockentity.BlockEntity;
 import cn.nukkit.blockentity.BlockEntityPistonArm;
+import cn.nukkit.blockentity.BlockEntitySpawnable;
+import cn.nukkit.blockentity.PersistentDataContainerBlockEntity;
 import cn.nukkit.event.block.BlockPistonChangeEvent;
 import cn.nukkit.event.block.BlockPistonEvent;
 import cn.nukkit.event.redstone.RedstoneUpdateEvent;
@@ -267,8 +269,12 @@ public abstract class BlockPistonBase extends BlockSolidMeta implements Faceable
      */
     private void moveBlocks(List<Block> blocks, BlockFace side, Block pistonHead) {
         List<Block> moved = new ArrayList<>(blocks.size());
+        List<CompoundTag> blockEntities = new ArrayList<>(blocks.size()); // null where there is none
         for (Block block : blocks) {
-            // Breaking the blocks in the way may have changed it
+            BlockEntity blockEntity = getBlockEntityToMove(block);
+            CompoundTag data = blockEntity == null ? null : blockEntity.closeForMove();
+
+            // Breaking the blocks in the way or closing the block entity may have changed it
             block = this.level.getBlock(block);
             if (block.getId() == AIR) {
                 continue;
@@ -276,10 +282,13 @@ public abstract class BlockPistonBase extends BlockSolidMeta implements Faceable
 
             this.level.setBlock(block, Block.get(BlockID.AIR), true, false);
             moved.add(block);
+            blockEntities.add(data);
         }
 
         List<Block> placed = new ArrayList<>(moved.size());
-        for (Block block : moved) {
+        for (int i = 0; i < moved.size(); i++) {
+            Block block = moved.get(i);
+            CompoundTag data = blockEntities.get(i);
             Block newBlock = block.clone();
             this.level.setBlock(block.getSideVec(side), newBlock, true, false);
             placed.add(newBlock);
@@ -292,6 +301,12 @@ public abstract class BlockPistonBase extends BlockSolidMeta implements Faceable
                         .putInt("z", (int) newBlock.z)
                         .putBoolean("Sticky", newBlock.getId() == STICKY_PISTON));
                 be.spawnToAll();
+            } else if (data != null) {
+                data.putInt("x", (int) newBlock.x).putInt("y", (int) newBlock.y).putInt("z", (int) newBlock.z);
+                BlockEntity blockEntity = BlockEntity.createBlockEntity(data.getString("id"), newBlock.getChunk(), data);
+                if (blockEntity instanceof BlockEntitySpawnable) {
+                    ((BlockEntitySpawnable) blockEntity).spawnToAll();
+                }
             }
         }
 
@@ -329,6 +344,18 @@ public abstract class BlockPistonBase extends BlockSolidMeta implements Faceable
         }
     }
 
+    /**
+     * The block entity a piston has to move together with a block. Pistons get a new one, and data that plugins keep for
+     * blocks without a block entity belongs to the position.
+     */
+    private static BlockEntity getBlockEntityToMove(Block block) {
+        if (block instanceof BlockPistonBase) {
+            return null;
+        }
+        BlockEntity blockEntity = block.getLevel().getBlockEntity(block);
+        return blockEntity instanceof PersistentDataContainerBlockEntity ? null : blockEntity;
+    }
+
     public static boolean canPush(Block block, BlockFace face, boolean destroyBlocks) {
         if (block.canBePushed() && block.getY() >= block.getLevel().getMinBlockY() && (face != BlockFace.DOWN || block.getY() != block.getLevel().getMinBlockY()) && block.getY() <= block.getLevel().getMaxBlockY() && (face != BlockFace.UP || block.getY() != block.getLevel().getMaxBlockY())) {
             if (!(block instanceof BlockPistonBase)) {
@@ -336,7 +363,8 @@ public abstract class BlockPistonBase extends BlockSolidMeta implements Faceable
                     return destroyBlocks;
                 }
             } else return !((BlockPistonBase) block).isExtended();
-            return true;
+            BlockEntity blockEntity = getBlockEntityToMove(block);
+            return blockEntity == null || blockEntity.canBeMovedByPiston();
         }
         return false;
     }

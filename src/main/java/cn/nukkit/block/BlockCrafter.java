@@ -300,9 +300,4 @@ public class BlockCrafter extends BlockSolidMeta {
         Vector3 motion = new Vector3(front.getXOffset() * offset, 0.1, front.getZOffset() * offset);
         this.level.dropItem(pos, item, motion);
     }
-
-    @Override
-    public boolean canBePushed() {
-        return false; // block entity contents would be lost
-    }
 }

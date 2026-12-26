@@ -201,9 +201,4 @@ public abstract class BlockRedstoneComparator extends BlockRedstoneDiode {
     public BlockColor getColor() {
         return BlockColor.AIR_BLOCK_COLOR;
     }
-
-    @Override
-    public boolean canBePushed() {
-        return false; // prevent item loss issue with pistons until a working implementation
-    }
 }

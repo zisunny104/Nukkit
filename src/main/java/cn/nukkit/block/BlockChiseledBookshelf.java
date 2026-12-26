@@ -78,11 +78,6 @@ public class BlockChiseledBookshelf extends BlockSolidMeta {
     }
 
     @Override
-    public boolean canBePushed() {
-        return false; // prevent item loss issue with pistons until a working implementation
-    }
-
-    @Override
     public boolean place(Item item, Block block, Block target, BlockFace face, double fx, double fy, double fz, Player player) {
         this.setDamage((player != null ? player.getDirection().getOpposite().getHorizontalIndex() : 0) & 0x03);
         if (this.getLevel().setBlock(this, this, true, true)) {

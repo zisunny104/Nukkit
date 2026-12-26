@@ -184,9 +184,4 @@ public class BlockBrewingStand extends BlockTransparentMeta {
     public WaterloggingType getWaterloggingType() {
         return WaterloggingType.WHEN_PLACED_IN_WATER;
     }
-
-    @Override
-    public boolean canBePushed() {
-        return false; // prevent item loss issue with pistons until a working implementation
-    }
 }

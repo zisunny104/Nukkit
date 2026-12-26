@@ -163,9 +163,4 @@ public class BlockBarrel extends BlockSolidMeta implements Faceable {
 
         return super.getComparatorInputOverride();
     }
-
-    @Override
-    public boolean canBePushed() {
-        return false; // prevent item loss issue with pistons until a working implementation
-    }
 }

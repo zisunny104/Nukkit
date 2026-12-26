@@ -67,6 +67,23 @@ public class BlockEntityChest extends BlockEntitySpawnable implements InventoryH
         super.close();
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * A large chest becomes two single chests, also when both halves are moved.
+     */
+    @Override
+    public CompoundTag closeForMove() {
+        BlockEntityChest pair = this.getPair();
+        closeWindows(this.getInventory());
+        this.unpair();
+        this.getRealInventory().setDoubleInventory(null);
+        if (pair != null) {
+            pair.getRealInventory().setDoubleInventory(null);
+        }
+        return super.closeForMove();
+    }
+
     @Override
     public void onBreak() {
         if (this.inventory == null) {
