@@ -117,6 +117,12 @@ public class BlockRedstoneWire extends BlockFlowable {
         if (meta != this.getDamage()) {
             this.setDamage(meta);
             this.level.setBlock(this, this, true, true);
+            if (this.getPower() > 0) {
+                // Lit dust that turns away from a block no longer powers it, nor what is behind that block
+                for (BlockFace face : BlockFace.values()) {
+                    this.level.updateAroundRedstone(this.getSideVec(face), null);
+                }
+            }
         }
     }
 
@@ -200,6 +206,10 @@ public class BlockRedstoneWire extends BlockFlowable {
             return 0;
         }
 
+        BlockFace to = side.getOpposite();
+        if (turnsTo(this.getSide(to), to)) {
+            return power;
+        }
         if (this.isPowerSourceAt(side)) {
             // Straight through, unless the dust turns to one of the other sides
             return this.isPowerSourceAt(side.rotateYCCW()) || this.isPowerSourceAt(side.rotateY()) ? 0 : power;
@@ -230,8 +240,20 @@ public class BlockRedstoneWire extends BlockFlowable {
             BlockFace face = ((BlockRedstoneDiode) block).getFacing();
             return face == side || face.getOpposite() == side;
         } else {
-            return block.isPowerSource() && side != null;
+            return side != null && (block.isPowerSource() || turnsTo(block, side));
         }
+    }
+
+    /**
+     * Dust turns to some blocks that only receive power: pistons, except at the side of their head, target blocks and bells.
+     *
+     * @param side side of the dust the block is at
+     */
+    private static boolean turnsTo(Block block, BlockFace side) {
+        if (block instanceof BlockPistonBase) {
+            return ((BlockPistonBase) block).getFacing() != side.getOpposite();
+        }
+        return block.getId() == TARGET || block.getId() == BELL;
     }
 
     @Override
