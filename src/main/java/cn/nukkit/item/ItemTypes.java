@@ -409,6 +409,8 @@ public class ItemTypes {
     public static final ItemType PALE_OAK_SIGN = register("minecraft:pale_oak_sign", ItemID.PALE_OAK_SIGN);
     public static final ItemType POPLAR_DOOR = register("minecraft:poplar_door", ItemID.POPLAR_DOOR);
     public static final ItemType POPLAR_SIGN = register("minecraft:poplar_sign", ItemID.POPLAR_SIGN);
+    public static final ItemType ICE_BALL = register("minecraft:ice_ball", ItemID.ICE_BALL);
+    public static final ItemType MUSIC_DISC_FLURRY = register("minecraft:music_disc_flurry", ItemID.MUSIC_DISC_FLURRY);
 
     private static ItemType register(String identifier, int legacyId) {
         return register(new ItemTypeImpl(identifier, legacyId));
