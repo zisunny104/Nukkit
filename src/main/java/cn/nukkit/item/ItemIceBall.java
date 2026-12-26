@@ -1,7 +1,6 @@
 package cn.nukkit.item;
 
-// TODO: throwing needs the ice ball projectile entity and its freezing behavior, not verified yet
-public class ItemIceBall extends Item {
+public class ItemIceBall extends ProjectileItem {
 
     public ItemIceBall() {
         this(0, 1);
@@ -18,5 +17,15 @@ public class ItemIceBall extends Item {
     @Override
     public int getMaxStackSize() {
         return 16;
+    }
+
+    @Override
+    public String getProjectileEntityType() {
+        return "IceBall";
+    }
+
+    @Override
+    public float getThrowForce() {
+        return 1.5f;
     }
 }

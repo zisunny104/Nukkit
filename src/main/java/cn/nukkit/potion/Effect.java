@@ -62,6 +62,7 @@ public class Effect implements Cloneable {
     public static final int INFESTED = 35;
     public static final int RAID_OMEN = 36;
     public static final int BREATH_OF_THE_NAUTILUS = 37;
+    public static final int FREEZING = 38;
 
     protected static Effect[] effects;
 
@@ -104,6 +105,8 @@ public class Effect implements Cloneable {
         effects[Effect.OOZING] = new Effect(Effect.OOZING, "%effect.oozing", 0, 0, 0, true);
         effects[Effect.INFESTED] = new Effect(Effect.INFESTED, "%effect.infested", 0, 0, 0, true);
         effects[Effect.RAID_OMEN] = new Effect(Effect.RAID_OMEN, "%effect.raid_omen", 0, 0, 0);
+        // color approximated, the official value is not published
+        effects[Effect.FREEZING] = new Effect(Effect.FREEZING, "%effect.freezing", 150, 200, 255, true);
         effects[Effect.BREATH_OF_THE_NAUTILUS] = new Effect(Effect.BREATH_OF_THE_NAUTILUS, "%effect.breath_of_the_nautilus", 0, 0, 0);
     }
 
