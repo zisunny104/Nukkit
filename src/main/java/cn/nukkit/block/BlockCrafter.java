@@ -115,6 +115,7 @@ public class BlockCrafter extends BlockSolidMeta {
         }
         this.setDamage(meta);
         this.level.setBlock((int) this.x, (int) this.y, (int) this.z, BlockLayer.NORMAL, this, false, false, false);
+        this.level.updateObservers(this);
     }
 
     private static int orientationOf(BlockFace front, BlockFace top) {
@@ -199,7 +200,7 @@ public class BlockCrafter extends BlockSolidMeta {
     @Override
     public int onUpdate(int type) {
         if (type == Level.BLOCK_UPDATE_REDSTONE) {
-            boolean powered = level.isBlockPowered(this) || level.isBlockPowered(this.getSideVec(BlockFace.UP));
+            boolean powered = level.isBlockPowered(this);
             if (powered && !isTriggered()) {
                 this.setFlags(true, isCrafting());
                 level.scheduleUpdate(this, this, 4);
@@ -217,6 +218,14 @@ public class BlockCrafter extends BlockSolidMeta {
         }
 
         return 0;
+    }
+
+    @Override
+    protected void onMovedByPiston() {
+        super.onMovedByPiston();
+        if (this.isCrafting()) {
+            this.level.scheduleUpdate(this, this, 1);
+        }
     }
 
     public void craft() {
@@ -289,10 +298,5 @@ public class BlockCrafter extends BlockSolidMeta {
         double offset = rand.nextDouble() * 0.1 + 0.2;
         Vector3 motion = new Vector3(front.getXOffset() * offset, 0.1, front.getZOffset() * offset);
         this.level.dropItem(pos, item, motion);
-    }
-
-    @Override
-    public boolean canBePushed() {
-        return false; // block entity contents would be lost
     }
 }

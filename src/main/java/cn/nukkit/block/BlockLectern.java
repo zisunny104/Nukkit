@@ -152,11 +152,6 @@ public class BlockLectern extends BlockTransparentMeta implements Faceable {
     }
 
     @Override
-    public boolean canBePushed() {
-        return false; // prevent item loss issue with pistons until a working implementation
-    }
-
-    @Override
     public boolean hasComparatorInputOverride() {
         return true;
     }
@@ -177,6 +172,7 @@ public class BlockLectern extends BlockTransparentMeta implements Faceable {
         if (isActivated() != active) {
             setActivated(active);
             level.setBlock((int) this.x, (int) this.y, (int) this.z, BlockLayer.NORMAL, this, false, false, false); // No need to send this to client
+            level.updateObservers(this);
             level.updateAroundRedstone(this, null);
             if (active) {
                 level.scheduleUpdate(this, 1);

@@ -68,6 +68,14 @@ public class BlockTarget extends BlockSolid {
         return true;
     }
 
+    /**
+     * A target block gives off power when it is hit, and still conducts the power of the blocks around it.
+     */
+    @Override
+    public boolean isNormalBlock() {
+        return true;
+    }
+
     @Override
     public int getWeakPower(BlockFace face) {
         for (Entity e : level.getCollidingEntities(new SimpleAxisAlignedBB(x - 0.000001, y - 0.000001, z - 0.000001, x + 1.000001, y + 1.000001, z + 1.000001))) {
@@ -75,7 +83,21 @@ public class BlockTarget extends BlockSolid {
                 EntityProjectile projectile = (EntityProjectile) e;
                 boolean isArrowTrident = e instanceof EntityArrow || e instanceof EntityThrownTrident;
                 if (projectile.getCollidedTick() > 0 && level.getServer().getTick() - projectile.getCollidedTick() < (isArrowTrident ? 20 : 8)) {
-                    return 10;
+                    // 1-15 by distance of the hit from the face center (bullseye = 15)
+                    double dx = Math.abs(e.x - (this.x + 0.5));
+                    double dy = Math.abs(e.y - (this.y + 0.5));
+                    double dz = Math.abs(e.z - (this.z + 0.5));
+                    double max = Math.max(dx, Math.max(dy, dz));
+                    double d;
+                    if (max == dx) {
+                        d = Math.max(dy, dz);
+                    } else if (max == dy) {
+                        d = Math.max(dx, dz);
+                    } else {
+                        d = Math.max(dx, dy);
+                    }
+                    double f = Math.max(0, Math.min(1, (0.5 - d) / 0.5));
+                    return Math.max(1, (int) Math.ceil(15 * f));
                 }
             }
         }

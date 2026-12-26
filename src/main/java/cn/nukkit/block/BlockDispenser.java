@@ -2,6 +2,7 @@ package cn.nukkit.block;
 
 import cn.nukkit.Player;
 import cn.nukkit.blockentity.BlockEntity;
+import cn.nukkit.event.block.BlockDispenseEvent;
 import cn.nukkit.blockentity.BlockEntityDispenser;
 import cn.nukkit.dispenser.DispenseBehavior;
 import cn.nukkit.dispenser.DispenseBehaviorRegister;
@@ -132,15 +133,20 @@ public class BlockDispenser extends BlockSolidMeta implements Faceable {
     @Override
     public int onUpdate(int type) {
         if (type == Level.BLOCK_UPDATE_SCHEDULED) {
-            this.setTriggered(false);
-            this.level.setBlock((int) this.x, (int) this.y, (int) this.z, BlockLayer.NORMAL, this, false, false, false); // No need to send this to client
+            // triggered stays set while the power lasts, so it fires once per rising edge
             dispense();
             return type;
         } else if (type == Level.BLOCK_UPDATE_REDSTONE) {
-            if (!isTriggered() && (level.isBlockPowered(this) || level.isBlockPowered(this.getSideVec(BlockFace.UP)))) {
+            boolean powered = level.isBlockPowered(this);
+            if (powered && !isTriggered()) {
                 this.setTriggered(true);
                 this.level.setBlock((int) this.x, (int) this.y, (int) this.z, BlockLayer.NORMAL, this, false, false, false); // No need to send this to client
+                this.level.updateObservers(this);
                 level.scheduleUpdate(this, this, 4);
+            } else if (!powered && isTriggered()) {
+                this.setTriggered(false);
+                this.level.setBlock((int) this.x, (int) this.y, (int) this.z, BlockLayer.NORMAL, this, false, false, false); // No need to send this to client
+                this.level.updateObservers(this);
             }
 
             return type;
@@ -179,6 +185,12 @@ public class BlockDispenser extends BlockSolidMeta implements Faceable {
 
         Item target = original.clone();
 
+        BlockDispenseEvent event = new BlockDispenseEvent(this, original.clone(), this.getSide(getBlockFace()));
+        this.level.getServer().getPluginManager().callEvent(event);
+        if (event.isCancelled()) {
+            return;
+        }
+
         DispenseBehavior behavior = DispenseBehaviorRegister.getBehavior(target.getId());
         Item result = behavior.dispense(this, getBlockFace(), target);
 
@@ -215,10 +227,5 @@ public class BlockDispenser extends BlockSolidMeta implements Faceable {
     @Override
     public double getHardness() {
         return 3.5;
-    }
-
-    @Override
-    public boolean canBePushed() {
-        return false; // prevent item loss issue with pistons until a working implementation
     }
 }

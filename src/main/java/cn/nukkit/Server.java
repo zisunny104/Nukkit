@@ -1125,6 +1125,9 @@ public class Server {
                 }
             } catch (Exception e) {
                 log.error(this.baseLang.translateString("nukkit.level.tickError", new String[]{level.getFolderName(), Utils.getExceptionMessage(e)}));
+            } catch (StackOverflowError | LinkageError | AssertionError e) {
+                // These end the call that failed but leave the server usable. Anything else (out of memory) still stops it.
+                log.error(this.baseLang.translateString("nukkit.level.tickError", new String[]{level.getFolderName(), Utils.getExceptionMessage(e)}));
             }
         }
     }

@@ -240,6 +240,7 @@ public class Level implements ChunkManager, Metadatable, GeneratorTaskFactory {
     private final LongOpenHashSet chunkPopulationQueue = new LongOpenHashSet();
     private final LongOpenHashSet chunkPopulationLock = new LongOpenHashSet();
     private final LongOpenHashSet chunkGenerationQueue = new LongOpenHashSet();
+    private final Set<BlockVector3> comparatorUpdates = ConcurrentHashMap.newKeySet();
     private final int chunkGenerationQueueSize;
     private final int chunkPopulationQueueSize;
 
@@ -806,6 +807,7 @@ public class Level implements ChunkManager, Metadatable, GeneratorTaskFactory {
             this.chunkRequestCallback(data.timestamp, data.x, data.z, data.count, data.data, data.hash);
         }
 
+        this.processComparatorUpdates();
         this.updateBlockLight(this.lightQueue);
         this.checkTime();
 
@@ -864,6 +866,11 @@ public class Level implements ChunkManager, Metadatable, GeneratorTaskFactory {
 
         Block block;
         while ((block = this.normalUpdateQueue.poll()) != null) {
+            Block current = this.getBlock(null, block.getFloorX(), block.getFloorY(), block.getFloorZ(), block.getLayer(), false);
+            if (current.getId() != block.getId()) {
+                // Another block took its place since, updating the old one could bring it back
+                block = current;
+            }
             block.onUpdate(BLOCK_UPDATE_NORMAL);
         }
 
@@ -965,9 +972,16 @@ public class Level implements ChunkManager, Metadatable, GeneratorTaskFactory {
                 return;
             }
 
-            int bId = this.getBlockIdAt(vector.getFloorX(), vector.getFloorY(), vector.getFloorZ());
-            if (bId != Block.TALL_GRASS && bId != Block.WATER)
-                vector.y += 1;
+            cn.nukkit.block.BlockLightningRod rod = this.findLightningRod(chunk);
+            if (rod != null) {
+                // lightning rods attract strikes from the surrounding chunks
+                vector = new Vector3(rod.x + 0.5, rod.y + 1, rod.z + 0.5);
+                rod.strike();
+            } else {
+                int bId = this.getBlockIdAt(vector.getFloorX(), vector.getFloorY(), vector.getFloorZ());
+                if (bId != Block.TALL_GRASS && bId != Block.WATER)
+                    vector.y += 1;
+            }
             CompoundTag nbt = new CompoundTag()
                     .putList(new ListTag<DoubleTag>("Pos").add(new DoubleTag("", vector.x))
                             .add(new DoubleTag("", vector.y)).add(new DoubleTag("", vector.z)))
@@ -985,6 +999,28 @@ public class Level implements ChunkManager, Metadatable, GeneratorTaskFactory {
                 bolt.setEffect(false);
             }
         }
+    }
+
+    private cn.nukkit.block.BlockLightningRod findLightningRod(FullChunk chunk) {
+        for (int cx = chunk.getX() - 1; cx <= chunk.getX() + 1; cx++) {
+            for (int cz = chunk.getZ() - 1; cz <= chunk.getZ() + 1; cz++) {
+                if (!this.isChunkLoaded(cx, cz)) {
+                    continue;
+                }
+                for (int x = cx << 4; x < (cx << 4) + 16; x++) {
+                    for (int z = cz << 4; z < (cz << 4) + 16; z++) {
+                        int y = this.getHighestBlockAt(x, z);
+                        for (int dy = 1; dy >= -1; dy--) {
+                            Block block = this.getBlock(x, y + dy, z);
+                            if (block instanceof cn.nukkit.block.BlockLightningRod) {
+                                return (cn.nukkit.block.BlockLightningRod) block;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return null;
     }
 
     public Vector3 adjustPosToNearbyEntity(Vector3 pos) {
@@ -1303,6 +1339,29 @@ public class Level implements ChunkManager, Metadatable, GeneratorTaskFactory {
         }
     }
 
+    /**
+     * Re-check the comparators reading this position on the next level tick. Use this when the comparator
+     * output of a block changes without its neighbours being updated (container contents, block entity data).
+     * Deferred so that filling or pairing an inventory cannot recurse into the comparator that is reading it.
+     */
+    public void scheduleComparatorUpdate(Vector3 v) {
+        this.comparatorUpdates.add(new BlockVector3(v.getFloorX(), v.getFloorY(), v.getFloorZ()));
+    }
+
+    private void processComparatorUpdates() {
+        if (this.comparatorUpdates.isEmpty()) {
+            return;
+        }
+
+        List<BlockVector3> positions = new ArrayList<>(this.comparatorUpdates);
+        positions.forEach(this.comparatorUpdates::remove);
+        for (BlockVector3 pos : positions) {
+            if (this.isChunkLoaded(pos.x >> 4, pos.z >> 4)) {
+                this.updateComparatorOutputLevel(pos.asVector3());
+            }
+        }
+    }
+
     public void updateComparatorOutputLevel(Vector3 v) {
         for (BlockFace face : Plane.HORIZONTAL) {
             Vector3 pos = v.getSideVec(face);
@@ -1371,6 +1430,30 @@ public class Level implements ChunkManager, Metadatable, GeneratorTaskFactory {
                 ev = new BlockUpdateEvent(this.getBlock(null, x, y, z + 1, layer, true).setUpdatePos(updatePos)));
         if (!ev.isCancelled()) {
             normalUpdateQueue.add(ev.getBlock());
+        }
+    }
+
+    /**
+     * Tell the observers that look at a block that it changed. Only needed for changes that do not update the blocks
+     * around, like the strength of redstone dust or the contents of a chest.
+     */
+    public void updateObservers(Vector3 pos) {
+        for (BlockFace face : BlockFace.values()) {
+            int x = pos.getFloorX() + face.getXOffset();
+            int y = pos.getFloorY() + face.getYOffset();
+            int z = pos.getFloorZ() + face.getZOffset();
+            if (!this.isChunkLoaded(x >> 4, z >> 4) || this.getBlockIdAt(x, y, z) != BlockID.OBSERVER) {
+                continue;
+            }
+
+            BlockObserver observer = (BlockObserver) this.getBlock(x, y, z);
+            if (observer.getBlockFace() == face.getOpposite()) {
+                BlockUpdateEvent ev = new BlockUpdateEvent(observer);
+                this.server.getPluginManager().callEvent(ev);
+                if (!ev.isCancelled()) {
+                    observer.onObservedChange();
+                }
+            }
         }
     }
 
@@ -1710,8 +1793,9 @@ public class Level implements ChunkManager, Metadatable, GeneratorTaskFactory {
         if (size == 0) {
             return;
         }
-        Queue<Long> lightPropagationQueue = new ConcurrentLinkedQueue<>();
-        Queue<Object[]> lightRemovalQueue = new ConcurrentLinkedQueue<>();
+        LongArrayFIFOQueue lightPropagationQueue = new LongArrayFIFOQueue();
+        LongArrayFIFOQueue lightRemovalQueue = new LongArrayFIFOQueue();
+        IntArrayFIFOQueue lightRemovalLevels = new IntArrayFIFOQueue(); // the level each entry of the removal queue had
         LongOpenHashSet visited = new LongOpenHashSet();
         LongOpenHashSet removalVisited = new LongOpenHashSet();
 
@@ -1737,10 +1821,11 @@ public class Level implements ChunkManager, Metadatable, GeneratorTaskFactory {
                         long hash = Hash.hashBlock(((int) pos.x), ((int) pos.y), ((int) pos.z));
                         if (newLevel < oldLevel) {
                             removalVisited.add(hash);
-                            lightRemovalQueue.add(new Object[]{hash, oldLevel});
+                            lightRemovalQueue.enqueue(hash);
+                            lightRemovalLevels.enqueue(oldLevel);
                         } else {
                             visited.add(hash);
-                            lightPropagationQueue.add(hash);
+                            lightPropagationQueue.enqueue(hash);
                         }
                     }
                 }
@@ -1748,24 +1833,23 @@ public class Level implements ChunkManager, Metadatable, GeneratorTaskFactory {
         }
 
         while (!lightRemovalQueue.isEmpty()) {
-            Object[] val = lightRemovalQueue.poll();
-            long node = (long) val[0];
+            long node = lightRemovalQueue.dequeueLong();
             int x = Hash.hashBlockX(node);
             int y = Hash.hashBlockY(node);
             int z = Hash.hashBlockZ(node);
 
-            int lightLevel = (int) val[1];
+            int lightLevel = lightRemovalLevels.dequeueInt();
 
-            this.computeRemoveBlockLight(x - 1, y, z, lightLevel, lightRemovalQueue, lightPropagationQueue, removalVisited, visited);
-            this.computeRemoveBlockLight(x + 1, y, z, lightLevel, lightRemovalQueue, lightPropagationQueue, removalVisited, visited);
-            this.computeRemoveBlockLight(x, y - 1, z, lightLevel, lightRemovalQueue, lightPropagationQueue, removalVisited, visited);
-            this.computeRemoveBlockLight(x, y + 1, z, lightLevel, lightRemovalQueue, lightPropagationQueue, removalVisited, visited);
-            this.computeRemoveBlockLight(x, y, z - 1, lightLevel, lightRemovalQueue, lightPropagationQueue, removalVisited, visited);
-            this.computeRemoveBlockLight(x, y, z + 1, lightLevel, lightRemovalQueue, lightPropagationQueue, removalVisited, visited);
+            this.computeRemoveBlockLight(x - 1, y, z, lightLevel, lightRemovalQueue, lightRemovalLevels, lightPropagationQueue, removalVisited, visited);
+            this.computeRemoveBlockLight(x + 1, y, z, lightLevel, lightRemovalQueue, lightRemovalLevels, lightPropagationQueue, removalVisited, visited);
+            this.computeRemoveBlockLight(x, y - 1, z, lightLevel, lightRemovalQueue, lightRemovalLevels, lightPropagationQueue, removalVisited, visited);
+            this.computeRemoveBlockLight(x, y + 1, z, lightLevel, lightRemovalQueue, lightRemovalLevels, lightPropagationQueue, removalVisited, visited);
+            this.computeRemoveBlockLight(x, y, z - 1, lightLevel, lightRemovalQueue, lightRemovalLevels, lightPropagationQueue, removalVisited, visited);
+            this.computeRemoveBlockLight(x, y, z + 1, lightLevel, lightRemovalQueue, lightRemovalLevels, lightPropagationQueue, removalVisited, visited);
         }
 
         while (!lightPropagationQueue.isEmpty()) {
-            long node = lightPropagationQueue.poll();
+            long node = lightPropagationQueue.dequeueLong();
 
             int x = Hash.hashBlockX(node);
             int y = Hash.hashBlockY(node);
@@ -1785,38 +1869,34 @@ public class Level implements ChunkManager, Metadatable, GeneratorTaskFactory {
         }
     }
 
-    private void computeRemoveBlockLight(int x, int y, int z, int currentLight, Queue<Object[]> queue,
-                                         Queue<Long> spreadQueue, Set<Long> visited, Set<Long> spreadVisited) {
+    private void computeRemoveBlockLight(int x, int y, int z, int currentLight, LongArrayFIFOQueue queue, IntArrayFIFOQueue queueLevels,
+                                         LongArrayFIFOQueue spreadQueue, LongOpenHashSet visited, LongOpenHashSet spreadVisited) {
         int current = this.getBlockLightAt(x, y, z);
         if (current != 0 && current < currentLight) {
             this.setBlockLightAt(x, y, z, 0);
             if (current > 1) {
                 long index = Hash.hashBlock(x, y, z);
-                if (!visited.contains(index)) {
-                    visited.add(index);
-                    queue.add(new Object[]{index, current});
+                if (visited.add(index)) {
+                    queue.enqueue(index);
+                    queueLevels.enqueue(current);
                 }
             }
         } else if (current >= currentLight) {
             long index = Hash.hashBlock(x, y, z);
-            if (!spreadVisited.contains(index)) {
-                spreadVisited.add(index);
-                spreadQueue.add(index);
+            if (spreadVisited.add(index)) {
+                spreadQueue.enqueue(index);
             }
         }
     }
 
-    private void computeSpreadBlockLight(int x, int y, int z, int currentLight, Queue<Long> queue, Set<Long> visited) {
+    private void computeSpreadBlockLight(int x, int y, int z, int currentLight, LongArrayFIFOQueue queue, LongOpenHashSet visited) {
         int current = this.getBlockLightAt(x, y, z);
         if (current < currentLight - 1) {
             this.setBlockLightAt(x, y, z, currentLight);
 
             long index = Hash.hashBlock(x, y, z);
-            if (!visited.contains(index)) {
-                visited.add(index);
-                if (currentLight > 1) {
-                    queue.add(index);
-                }
+            if (visited.add(index) && currentLight > 1) {
+                queue.enqueue(index);
             }
         }
     }
@@ -1902,24 +1982,41 @@ public class Level implements ChunkManager, Metadatable, GeneratorTaskFactory {
         }
 
         if (update) {
-            if (this.lightUpdatesEnabled && (blockPrevious.isTransparent() != block.isTransparent() || blockPrevious.getLightLevel() != block.getLightLevel())) {
-                addLightUpdate(x, y, z);
-            }
-            BlockUpdateEvent ev = new BlockUpdateEvent(block);
-            this.server.getPluginManager().callEvent(ev);
-            if (!ev.isCancelled()) {
-                for (Entity entity : this.getNearbyEntities(new SimpleAxisAlignedBB(x - 1, y - 1, z - 1, x + 1.1, y + 1.1, z + 1.1))) {
-                    if (entity.updateMode % 2 == 1) {
-                        entity.updateMode = 1;
-                    }
-                    entity.scheduleUpdate();
-                }
-                block = ev.getBlock();
-                if (!(block instanceof BlockObserver)) block.onUpdate(BLOCK_UPDATE_NORMAL);
-                this.updateAround(x, y, z);
-            }
+            this.updateChangedBlock(blockPrevious, block);
         }
         return true;
+    }
+
+    /**
+     * Update light, entities, comparators and the blocks around after a block changed. {@link #setBlock} does this itself
+     * when its update parameter is set; use this to set several blocks first and update all of them afterwards.
+     *
+     * @param blockPrevious block that was there before
+     * @param block         block that is there now
+     */
+    public void updateChangedBlock(Block blockPrevious, Block block) {
+        int x = block.getFloorX();
+        int y = block.getFloorY();
+        int z = block.getFloorZ();
+        if (block.hasComparatorInputOverride() || blockPrevious.hasComparatorInputOverride()) {
+            this.scheduleComparatorUpdate(block);
+        }
+        if (this.lightUpdatesEnabled && (blockPrevious.isTransparent() != block.isTransparent() || blockPrevious.getLightLevel() != block.getLightLevel())) {
+            addLightUpdate(x, y, z);
+        }
+        BlockUpdateEvent ev = new BlockUpdateEvent(block);
+        this.server.getPluginManager().callEvent(ev);
+        if (!ev.isCancelled()) {
+            for (Entity entity : this.getNearbyEntities(new SimpleAxisAlignedBB(x - 1, y - 1, z - 1, x + 1.1, y + 1.1, z + 1.1))) {
+                if (entity.updateMode % 2 == 1) {
+                    entity.updateMode = 1;
+                }
+                entity.scheduleUpdate();
+            }
+            block = ev.getBlock();
+            if (!(block instanceof BlockObserver)) block.onUpdate(BLOCK_UPDATE_NORMAL);
+            this.updateAround(x, y, z);
+        }
     }
 
     private void addBlockChange(int x, int y, int z) {
@@ -3931,7 +4028,9 @@ public class Level implements ChunkManager, Metadatable, GeneratorTaskFactory {
 
     private int getRedstonePower(FullChunk cachedChunk, Vector3 pos, BlockFace face) {
         Block block = this.getBlock(cachedChunk, pos.getFloorX(), pos.getFloorY(), pos.getFloorZ(), true);
-        return block.isNormalBlock() ? this.getStrongPower(cachedChunk, pos) : block.getWeakPower(face);
+        int power = block.getWeakPower(face);
+        // A conducting block passes on what powers it, some (target blocks) also give off power themselves
+        return block.isNormalBlock() ? Math.max(power, this.getStrongPower(cachedChunk, pos)) : power;
     }
 
     public boolean isBlockPowered(Vector3 pos) {

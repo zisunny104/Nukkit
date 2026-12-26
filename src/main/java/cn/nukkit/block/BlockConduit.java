@@ -48,11 +48,6 @@ public class BlockConduit extends BlockTransparentMeta {
     }
 
     @Override
-    public boolean canBePushed() {
-        return false;
-    }
-
-    @Override
     public WaterloggingType getWaterloggingType() {
         return WaterloggingType.FLOW_INTO_BLOCK;
     }

@@ -2,14 +2,24 @@ package cn.nukkit.block;
 
 import cn.nukkit.Player;
 import cn.nukkit.blockentity.BlockEntity;
+import cn.nukkit.event.block.BlockDispenseEvent;
 import cn.nukkit.blockentity.BlockEntityDropper;
+import cn.nukkit.blockentity.BlockEntityHopper;
+import cn.nukkit.entity.Entity;
+import cn.nukkit.entity.item.EntityChestBoat;
+import cn.nukkit.entity.item.EntityMinecartChest;
+import cn.nukkit.entity.item.EntityMinecartHopper;
 import cn.nukkit.inventory.ContainerInventory;
+import cn.nukkit.inventory.ContainerTransfer;
 import cn.nukkit.inventory.Inventory;
+import cn.nukkit.inventory.InventoryHolder;
 import cn.nukkit.item.Item;
 import cn.nukkit.item.ItemBlock;
 import cn.nukkit.item.ItemTool;
 import cn.nukkit.level.Level;
+import cn.nukkit.math.AxisAlignedBB;
 import cn.nukkit.math.BlockFace;
+import cn.nukkit.math.SimpleAxisAlignedBB;
 import cn.nukkit.math.Vector3;
 import cn.nukkit.nbt.tag.StringTag;
 import cn.nukkit.network.protocol.LevelSoundEventPacket;
@@ -149,11 +159,53 @@ public class BlockDropper extends BlockSolidMeta implements Faceable {
 
         if (target != null) {
             target = target.clone();
-            drop(target);
+            BlockDispenseEvent event = new BlockDispenseEvent(this, target.clone(), this.getSide(getBlockFace()));
+            this.level.getServer().getPluginManager().callEvent(event);
+            if (event.isCancelled()) {
+                return;
+            }
+            InventoryHolder container = this.getFacingContainer();
+            Block front = this.getSide(this.getBlockFace());
+            if (front instanceof BlockComposter && this.getBlockFace() == BlockFace.DOWN) {
+                if (!((BlockComposter) front).fill(target, null)) {
+                    return;
+                }
+            } else if (container == null) {
+                drop(target);
+            } else {
+                boolean wasEmpty = container.getInventory().isEmpty();
+                if (!ContainerTransfer.insertOne((BlockEntityDropper) blockEntity, container, target, getBlockFace())) {
+                    return; // no room: the item stays here
+                }
+                if (wasEmpty && container instanceof BlockEntityHopper) {
+                    ((BlockEntityHopper) container).onReceiveIntoEmpty();
+                }
+            }
 
             target.count--;
             inv.setItem(slot, target);
         }
+    }
+
+    /**
+     * The container this dropper puts its items into: a block, or a minecart or boat with an inventory.
+     *
+     * @return the container, or null if the items are dropped
+     */
+    private InventoryHolder getFacingContainer() {
+        Vector3 pos = this.getSideVec(this.getBlockFace());
+        BlockEntity blockEntity = this.level.getBlockEntity(pos);
+        if (ContainerTransfer.accepts(blockEntity)) {
+            return (InventoryHolder) blockEntity;
+        }
+
+        AxisAlignedBB bb = new SimpleAxisAlignedBB(pos.x, pos.y, pos.z, pos.x + 1, pos.y + 1, pos.z + 1);
+        for (Entity entity : this.level.getCollidingEntities(bb)) {
+            if (entity instanceof EntityMinecartChest || entity instanceof EntityMinecartHopper || entity instanceof EntityChestBoat) {
+                return (InventoryHolder) entity;
+            }
+        }
+        return null;
     }
 
     public void drop(Item item) {
@@ -218,25 +270,25 @@ public class BlockDropper extends BlockSolidMeta implements Faceable {
     @Override
     public int onUpdate(int type) {
         if (type == Level.BLOCK_UPDATE_SCHEDULED) {
-            this.setTriggered(false);
-            this.level.setBlock((int) this.x, (int) this.y, (int) this.z, BlockLayer.NORMAL, this, false, false, false); // No need to send this to client
+            // triggered stays set while the power lasts, so it fires once per rising edge
             dispense();
             return type;
         } else if (type == Level.BLOCK_UPDATE_REDSTONE) {
-            if (!isTriggered() && (level.isBlockPowered(this) || level.isBlockPowered(this.getSideVec(BlockFace.UP)))) {
+            boolean powered = level.isBlockPowered(this);
+            if (powered && !isTriggered()) {
                 this.setTriggered(true);
                 this.level.setBlock((int) this.x, (int) this.y, (int) this.z, BlockLayer.NORMAL, this, false, false, false); // No need to send this to client
+                this.level.updateObservers(this);
                 level.scheduleUpdate(this, this, 4);
+            } else if (!powered && isTriggered()) {
+                this.setTriggered(false);
+                this.level.setBlock((int) this.x, (int) this.y, (int) this.z, BlockLayer.NORMAL, this, false, false, false); // No need to send this to client
+                this.level.updateObservers(this);
             }
 
             return type;
         }
 
         return 0;
-    }
-
-    @Override
-    public boolean canBePushed() {
-        return false; // prevent item loss issue with pistons until a working implementation
     }
 }

@@ -387,6 +387,21 @@ public abstract class Block extends Position implements Metadatable, Cloneable, 
         return true;
     }
 
+    /**
+     * Whether a sticky piston, slime or honey can drag this block along. Blocks that cannot be pushed cannot be pulled either.
+     */
+    public boolean canBePulled() {
+        return true;
+    }
+
+    /**
+     * Called for the block at its new place after a piston moved it, when all moved blocks are in place. Scheduled updates
+     * are left behind, so blocks that wait for one have to handle it here.
+     */
+    protected void onMovedByPiston() {
+        this.onUpdate(Level.BLOCK_UPDATE_REDSTONE);
+    }
+
     public boolean breakWhenPushed() {
         return false;
     }

@@ -1,6 +1,10 @@
 package cn.nukkit.inventory;
 
 import cn.nukkit.Player;
+import cn.nukkit.blockentity.BlockEntity;
+import cn.nukkit.blockentity.BlockEntityBarrel;
+import cn.nukkit.blockentity.BlockEntityChest;
+import cn.nukkit.blockentity.BlockEntityShulkerBox;
 import cn.nukkit.entity.Entity;
 import cn.nukkit.item.Item;
 import cn.nukkit.math.NukkitMath;
@@ -29,6 +33,28 @@ public abstract class ContainerInventory extends BaseInventory {
 
     public ContainerInventory(InventoryHolder holder, InventoryType type, Map<Integer, Item> items, Integer overrideSize, String overrideTitle) {
         super(holder, type, items, overrideSize, overrideTitle);
+    }
+
+    @Override
+    public void onSlotChange(int index, Item before, boolean send) {
+        super.onSlotChange(index, before, send);
+
+        if (this.getHolder() instanceof BlockEntity) {
+            BlockEntity blockEntity = (BlockEntity) this.getHolder();
+            if (!blockEntity.closed && blockEntity.level != null) {
+                blockEntity.level.scheduleComparatorUpdate(blockEntity);
+                if (isObservable(blockEntity) && !before.equalsExact(this.getItemFast(index))) {
+                    blockEntity.level.updateObservers(blockEntity);
+                }
+            }
+        }
+    }
+
+    /**
+     * Observers notice items moving in and out of chests, barrels and shulker boxes, but not of other containers.
+     */
+    private static boolean isObservable(BlockEntity blockEntity) {
+        return blockEntity instanceof BlockEntityChest || blockEntity instanceof BlockEntityBarrel || blockEntity instanceof BlockEntityShulkerBox;
     }
 
     @Override

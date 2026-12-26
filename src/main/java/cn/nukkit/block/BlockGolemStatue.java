@@ -56,8 +56,19 @@ public abstract class BlockGolemStatue extends BlockTransparentMeta implements F
     }
 
     @Override
+    public int[] getFamilyIds() {
+        return CopperFamilies.GOLEM_STATUE;
+    }
+
+    @Override
     public boolean onActivate(Item item, Player player) {
         return CopperFamily.super.onActivate(item, player) || this.switchPose(item, player);
+    }
+
+    @Override
+    public int onUpdate(int type) {
+        int result = CopperFamily.super.onUpdate(type);
+        return result != 0 ? result : super.onUpdate(type);
     }
 
     /**
@@ -72,6 +83,7 @@ public abstract class BlockGolemStatue extends BlockTransparentMeta implements F
         statue.namedTag.putInt("Pose", (statue.namedTag.getInt("Pose") + 1) % POSE_COUNT);
         statue.chunk.setChanged();
         statue.spawnToAll();
+        this.getLevel().updateComparatorOutputLevel(this);
         return true;
     }
 
@@ -126,13 +138,16 @@ public abstract class BlockGolemStatue extends BlockTransparentMeta implements F
     }
 
     @Override
-    public int[] getFamilyIds() {
-        return CopperFamilies.GOLEM_STATUE;
+    public boolean hasComparatorInputOverride() {
+        return true;
     }
 
+    /** 1 to 4 by pose. */
     @Override
-    public int onUpdate(int type) {
-        int result = CopperFamily.super.onUpdate(type);
-        return result != 0 ? result : super.onUpdate(type);
+    public int getComparatorInputOverride() {
+        if (this.getLevel().getBlockEntity(this) instanceof BlockEntityCopperGolemStatue statue) {
+            return Math.floorMod(statue.namedTag.getInt("Pose"), POSE_COUNT) + 1;
+        }
+        return 0;
     }
 }

@@ -42,6 +42,7 @@ public class BlockEntityJukebox extends BlockEntitySpawnable {
         Objects.requireNonNull(recordItem, "Record item cannot be null");
         this.recordItem = recordItem.clone();
         setDirty();
+        this.level.scheduleComparatorUpdate(this);
     }
 
     public Item getRecordItem() {
@@ -75,6 +76,7 @@ public class BlockEntityJukebox extends BlockEntitySpawnable {
             this.level.dropItem(this.up(), this.recordItem);
             this.recordItem = Item.get(0);
             setDirty();
+            this.level.scheduleComparatorUpdate(this);
         }
     }
 

@@ -203,6 +203,19 @@ public class BlockNoteblock extends BlockSolid {
             case RESPAWN_ANCHOR:
                 return Instrument.BASS_DRUM;
             default:
+                // blocks added after the explicit lists above: pick by material like the official game
+                Block below = this.down();
+                if (below.isSolid()) {
+                    if (below.getName().contains("Glass")) {
+                        return Instrument.STICKS;
+                    }
+                    if (below.getToolType() == ItemTool.TYPE_AXE) {
+                        return Instrument.BASS;
+                    }
+                    if (below.getToolType() == ItemTool.TYPE_PICKAXE) {
+                        return Instrument.BASS_DRUM;
+                    }
+                }
                 return Instrument.PIANO;
         }
     }
@@ -239,13 +252,13 @@ public class BlockNoteblock extends BlockSolid {
         if (type == Level.BLOCK_UPDATE_REDSTONE) {
             BlockEntityMusic blockEntity = this.getBlockEntity();
             if (blockEntity != null) {
-                if (this.getLevel().isBlockPowered(this)) {
-                    if (!blockEntity.isPowered()) {
+                boolean powered = this.getLevel().isBlockPowered(this);
+                if (powered != blockEntity.isPowered()) {
+                    if (powered) {
                         this.emitSound();
                     }
-                    blockEntity.setPowered(true);
-                } else {
-                    blockEntity.setPowered(false);
+                    blockEntity.setPowered(powered);
+                    this.level.updateObservers(this);
                 }
             }
         }
@@ -292,10 +305,5 @@ public class BlockNoteblock extends BlockSolid {
     @Override
     public BlockColor getColor() {
         return BlockColor.WOOD_BLOCK_COLOR;
-    }
-
-    @Override
-    public boolean canBePushed() {
-        return false; // prevent item loss issue with pistons until a working implementation
     }
 }

@@ -130,7 +130,7 @@ public abstract class BlockRedstoneDiode extends BlockFlowable implements Faceab
 
     protected int getPowerOnSide(Vector3 pos, BlockFace side) {
         Block block = this.level.getBlock(pos);
-        return isAlternateInput(block) ? (block.getId() == Block.REDSTONE_BLOCK ? 15 : (block.getId() == Block.REDSTONE_WIRE ? block.getDamage() & 0x0F : this.level.getStrongPower(pos, side))) : 0;
+        return isAlternateInput(block) ? (block.getId() == Block.REDSTONE_WIRE ? block.getDamage() & 0x0F : this.level.getStrongPower(pos, side)) : 0;
     }
 
     @Override

@@ -4,6 +4,8 @@ import cn.nukkit.entity.Entity;
 import cn.nukkit.entity.item.EntityMinecartAbstract;
 import cn.nukkit.item.Item;
 import cn.nukkit.item.ItemBlock;
+import cn.nukkit.inventory.ContainerInventory;
+import cn.nukkit.inventory.InventoryHolder;
 import cn.nukkit.level.Level;
 import cn.nukkit.math.BlockFace;
 import cn.nukkit.math.SimpleAxisAlignedBB;
@@ -53,6 +55,32 @@ public class BlockRailDetector extends BlockRail {
     }
 
     @Override
+    public boolean hasComparatorInputOverride() {
+        return true;
+    }
+
+    /** The fill level of a chest or hopper minecart standing on the rail, 0 for any other cart. */
+    @Override
+    public int getComparatorInputOverride() {
+        for (Entity entity : this.getCartsOnRail()) {
+            if (entity instanceof EntityMinecartAbstract && entity instanceof InventoryHolder) {
+                return ContainerInventory.calculateRedstone(((InventoryHolder) entity).getInventory());
+            }
+        }
+        return 0;
+    }
+
+    private Entity[] getCartsOnRail() {
+        return level.getCollidingEntities(new SimpleAxisAlignedBB(
+                getFloorX() + 0.125D,
+                getFloorY(),
+                getFloorZ() + 0.125D,
+                getFloorX() + 0.875D,
+                getFloorY() + 0.750D,
+                getFloorZ() + 0.875D));
+    }
+
+    @Override
     public int onUpdate(int type) {
         if (type == Level.BLOCK_UPDATE_SCHEDULED) {
             updateState();
@@ -76,13 +104,7 @@ public class BlockRailDetector extends BlockRail {
         boolean isPowered = false;
         boolean changed = false;
 
-        for (Entity entity : level.getCollidingEntities(new SimpleAxisAlignedBB(
-                getFloorX() + 0.125D,
-                getFloorY(),
-                getFloorZ() + 0.125D,
-                getFloorX() + 0.875D,
-                getFloorY() + 0.750D,
-                getFloorZ() + 0.875D))) {
+        for (Entity entity : this.getCartsOnRail()) {
             if (entity instanceof EntityMinecartAbstract) {
                 isPowered = true;
                 break;
@@ -103,8 +125,14 @@ public class BlockRailDetector extends BlockRail {
             changed = true;
         }
 
-        if (changed) {
-            level.updateComparatorOutputLevel(this);
+        // the cart contents can change while it stays on the rail, so comparators are re-checked every time
+        if (changed || isPowered) {
+            level.scheduleComparatorUpdate(this);
+        }
+
+        if (isPowered) {
+            // re-check every second so the rail turns off once the minecart has left
+            level.scheduleUpdate(this, 20);
         }
     }
 

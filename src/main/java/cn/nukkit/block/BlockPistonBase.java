@@ -3,6 +3,8 @@ package cn.nukkit.block;
 import cn.nukkit.Player;
 import cn.nukkit.blockentity.BlockEntity;
 import cn.nukkit.blockentity.BlockEntityPistonArm;
+import cn.nukkit.blockentity.BlockEntitySpawnable;
+import cn.nukkit.blockentity.PersistentDataContainerBlockEntity;
 import cn.nukkit.event.block.BlockPistonChangeEvent;
 import cn.nukkit.event.block.BlockPistonEvent;
 import cn.nukkit.event.redstone.RedstoneUpdateEvent;
@@ -22,6 +24,16 @@ import java.util.List;
  * @author CreeperFace
  */
 public abstract class BlockPistonBase extends BlockSolidMeta implements Faceable {
+
+    /**
+     * Game ticks between a change of power and the piston starting to move
+     */
+    private static final int START_DELAY = 2;
+
+    /**
+     * Game ticks a started movement takes until the blocks arrive
+     */
+    private static final int TRAVEL_TIME = 2;
 
     public boolean sticky;
 
@@ -69,7 +81,7 @@ public abstract class BlockPistonBase extends BlockSolidMeta implements Faceable
                 .putBoolean("Sticky", this.sticky));
         be.spawnToAll();
 
-        this.checkState();
+        this.scheduleMove();
         return true;
     }
 
@@ -92,7 +104,10 @@ public abstract class BlockPistonBase extends BlockSolidMeta implements Faceable
 
     @Override
     public int onUpdate(int type) {
-        if (type != 6 && type != 1) {
+        if (type == Level.BLOCK_UPDATE_SCHEDULED) {
+            this.checkState();
+            return type;
+        } else if (type != Level.BLOCK_UPDATE_REDSTONE && type != Level.BLOCK_UPDATE_NORMAL) {
             return 0;
         } else {
             if (type == Level.BLOCK_UPDATE_REDSTONE) {
@@ -102,19 +117,68 @@ public abstract class BlockPistonBase extends BlockSolidMeta implements Faceable
                     return 0;
                 }
             }
-            this.checkState();
+            this.scheduleMove();
             return type;
         }
     }
 
+    /**
+     * Move after the start delay if the power asks for it. Moving right here is not an option: the update may come from
+     * the middle of a power calculation, and a piston that moves a part of its own power line would call itself forever.
+     */
+    private void scheduleMove() {
+        BlockEntityPistonArm arm = this.getArm();
+        if (arm != null && arm.arrivesAt > this.level.getCurrentTick()) {
+            return; // under way, the power is looked at again when it arrives
+        }
+        if (this.isPowered() != this.isExtended()) {
+            this.level.scheduleUpdate(this, START_DELAY);
+        }
+    }
+
+    private BlockEntityPistonArm getArm() {
+        BlockEntity blockEntity = this.level.getBlockEntity(this);
+        return blockEntity instanceof BlockEntityPistonArm ? (BlockEntityPistonArm) blockEntity : null;
+    }
+
+    /**
+     * The start delay or the travel time is over. After the start delay the power decides whether a movement begins,
+     * and a begun movement is carried out after the travel time, also when the power has changed meanwhile.
+     * <p>
+     * The blocks stay where they are until they arrive, so nothing is lost if the server stops on the way.
+     */
     private void checkState() {
         // Don't create new piston head from the update it created when broken
         if (this.level.getBlockIdAt((int) this.x, (int) this.y, (int) this.z) != this.getId()) {
             return;
         }
 
+        BlockEntityPistonArm arm = this.getArm();
+        if (arm == null) {
+            this.move(this.isPowered());
+        } else if (arm.arrivesAt == 0) {
+            boolean isPowered = this.isPowered();
+            if (isPowered != this.isExtended()) {
+                arm.arrivesAt = this.level.getCurrentTick() + TRAVEL_TIME;
+                arm.arrivingExtended = isPowered;
+                this.level.scheduleUpdate(this, TRAVEL_TIME);
+            }
+        } else if (arm.arrivesAt <= this.level.getCurrentTick()) {
+            arm.arrivesAt = 0;
+            boolean before = this.isExtended();
+            this.move(arm.arrivingExtended);
+            // A blocked piston waits for the next update instead of trying again and again
+            if (this.isExtended() != before) {
+                this.scheduleMove();
+            }
+        }
+    }
+
+    /**
+     * Extend or retract now, if the piston is not in that state already.
+     */
+    private void move(boolean isPowered) {
         BlockFace facing = getFacing();
-        boolean isPowered = this.isPowered();
         boolean extended = isExtended();
 
         if (isPowered && !extended) {
@@ -137,11 +201,18 @@ public abstract class BlockPistonBase extends BlockSolidMeta implements Faceable
                 if (block.getId() == AIR) {
                     this.level.setBlock(this.getSideVec(facing), Block.get(BlockID.AIR), true, true);
                 }
-                if (canPush(block, facing.getOpposite(), false) && (!(block instanceof BlockFlowable || block.breakWhenPushed()) || block.getId() == PISTON || block.getId() == STICKY_PISTON)) {
-                    if (this.doMove(false, null)) {
-                        this.updateBlockEntity(false);
+                boolean pulled = block.canBePulled() && canPush(block, facing.getOpposite(), false) && (!(block instanceof BlockFlowable || block.breakWhenPushed()) || block.getId() == PISTON || block.getId() == STICKY_PISTON)
+                        && this.doMove(false, null);
+                if (!pulled) {
+                    // The head goes back also when nothing can be pulled or a plugin cancelled the pull
+                    int headId = this.level.getBlockIdAt((int) this.getSideVec(facing).x, (int) this.getSideVec(facing).y, (int) this.getSideVec(facing).z);
+                    if (headId == PISTON_HEAD || headId == PISTON_HEAD_STICKY) {
+                        this.level.setBlock(this.getSideVec(facing), Block.get(BlockID.AIR), true, true);
+                    } else {
+                        this.level.updateAround(this.getSideVec(facing));
                     }
                 }
+                this.updateBlockEntity(false);
             } else {
                 this.updateBlockEntity(false);
                 this.level.setBlock(getSideVec(facing), Block.get(BlockID.AIR), true, true);
@@ -159,11 +230,8 @@ public abstract class BlockPistonBase extends BlockSolidMeta implements Faceable
     }
 
     private boolean isPowered() {
+        // the face the head points to does not power the piston
         BlockFace face = getFacing();
-
-        // Revert to opposite
-        if (face == BlockFace.UP) face = BlockFace.DOWN;
-        if (face == BlockFace.DOWN) face = BlockFace.UP;
 
         for (BlockFace side : BlockFace.values()) {
             if (side != face && this.level.isSidePowered(this.getSideVec(side), side)) {
@@ -171,19 +239,7 @@ public abstract class BlockPistonBase extends BlockSolidMeta implements Faceable
             }
         }
 
-        if (this.level.isSidePowered(this, BlockFace.DOWN)) {
-            return true;
-        } else {
-            Vector3 pos = this.getSideVec(BlockFace.UP);
-
-            for (BlockFace side : BlockFace.values()) {
-                if (side != BlockFace.DOWN && this.level.isSidePowered(pos.getSideVec(side), side)) {
-                    return true;
-                }
-            }
-
-            return false;
-        }
+        return false;
     }
 
     private void updateBlockEntity(boolean extending) {
@@ -193,6 +249,7 @@ public abstract class BlockPistonBase extends BlockSolidMeta implements Faceable
             if (arm.isExtended() != extending) {
                 this.level.getServer().getPluginManager().callEvent(new BlockPistonChangeEvent(this, extending ? 0 : 15, extending ? 15 : 0));
                 arm.setExtended(extending);
+                this.level.updateObservers(this);
                 arm.broadcastMove();
                 if (arm.chunk != null) {
                     arm.chunk.setChanged();
@@ -233,42 +290,113 @@ public abstract class BlockPistonBase extends BlockSolidMeta implements Faceable
                 }
             }
 
-            List<Block> newBlocks = new ArrayList<>(blocks);
             List<Block> destroyBlocks = calculator.getBlocksToDestroy();
-            BlockFace side = extending ? direction : direction.getOpposite();
-
             for (int i = destroyBlocks.size() - 1; i >= 0; --i) {
-                Block block = destroyBlocks.get(i);
-                this.level.useBreakOn(block);
+                this.level.useBreakOn(destroyBlocks.get(i));
             }
 
-            for (int i = blocks.size() - 1; i >= 0; --i) {
-                Block block = blocks.get(i);
-                this.level.setBlock(block, Block.get(BlockID.AIR), true, true);
-                Vector3 newPos = block.getSideVec(side);
-                Block newBlock = newBlocks.get(i);
-
-                // TODO: Change this to block entity
-                this.level.setBlock(newPos, newBlock, true, true);
-
-                if (newBlock instanceof BlockPistonBase) {
-                    BlockEntityPistonArm be = (BlockEntityPistonArm) BlockEntity.createBlockEntity(BlockEntity.PISTON_ARM, newBlock.getChunk(), new CompoundTag("")
-                            .putString("id", BlockEntity.PISTON_ARM)
-                            .putInt("x", (int) newBlock.x)
-                            .putInt("y", (int) newBlock.y)
-                            .putInt("z", (int) newBlock.z)
-                            .putBoolean("Sticky", newBlock.getId() == STICKY_PISTON));
-                    be.spawnToAll();
-                }
-            }
-
-            if (pistonHead != null) {
-                this.level.setBlock(pistonHead, Block.get(this.getPistonHeadBlockId(), this.getDamage()), true, true);
-            }
+            this.moveBlocks(blocks, extending ? direction : direction.getOpposite(), pistonHead);
             return true;
         } else {
             return false;
         }
+    }
+
+    /**
+     * Take all blocks away first, then set them at their new places and update them only when everything is in place.
+     * No block sees a half finished move that way.
+     *
+     * @param blocks     blocks to move, in the order the calculator found them
+     * @param side       direction the blocks move in
+     * @param pistonHead where to put the head, or null when the piston retracts
+     */
+    private void moveBlocks(List<Block> blocks, BlockFace side, Block pistonHead) {
+        List<Block> moved = new ArrayList<>(blocks.size());
+        List<CompoundTag> blockEntities = new ArrayList<>(blocks.size()); // null where there is none
+        for (Block block : blocks) {
+            BlockEntity blockEntity = getBlockEntityToMove(block);
+            CompoundTag data = blockEntity == null ? null : blockEntity.closeForMove();
+
+            // Breaking the blocks in the way or closing the block entity may have changed it
+            block = this.level.getBlock(block);
+            if (block.getId() == AIR) {
+                continue;
+            }
+
+            this.level.setBlock(block, Block.get(BlockID.AIR), true, false);
+            moved.add(block);
+            blockEntities.add(data);
+        }
+
+        List<Block> placed = new ArrayList<>(moved.size());
+        for (int i = 0; i < moved.size(); i++) {
+            Block block = moved.get(i);
+            CompoundTag data = blockEntities.get(i);
+            Block newBlock = block.clone();
+            this.level.setBlock(block.getSideVec(side), newBlock, true, false);
+            placed.add(newBlock);
+
+            if (newBlock instanceof BlockPistonBase) {
+                BlockEntityPistonArm be = (BlockEntityPistonArm) BlockEntity.createBlockEntity(BlockEntity.PISTON_ARM, newBlock.getChunk(), new CompoundTag("")
+                        .putString("id", BlockEntity.PISTON_ARM)
+                        .putInt("x", (int) newBlock.x)
+                        .putInt("y", (int) newBlock.y)
+                        .putInt("z", (int) newBlock.z)
+                        .putBoolean("Sticky", newBlock.getId() == STICKY_PISTON));
+                be.spawnToAll();
+            } else if (data != null) {
+                data.putInt("x", (int) newBlock.x).putInt("y", (int) newBlock.y).putInt("z", (int) newBlock.z);
+                BlockEntity blockEntity = BlockEntity.createBlockEntity(data.getString("id"), newBlock.getChunk(), data);
+                if (blockEntity instanceof BlockEntitySpawnable) {
+                    ((BlockEntitySpawnable) blockEntity).spawnToAll();
+                }
+            }
+        }
+
+        if (pistonHead != null) {
+            this.level.setBlock(pistonHead, Block.get(this.getPistonHeadBlockId(), this.getDamage()), true, true);
+        }
+
+        for (Block block : moved) {
+            Block left = this.level.getBlock(block);
+            if (left.getId() == AIR) {
+                this.level.updateChangedBlock(block, left);
+            }
+        }
+        for (Block block : placed) {
+            int previous = moved.indexOf(block); // positions are compared
+            this.level.updateChangedBlock(previous < 0 ? Block.get(AIR) : moved.get(previous), block);
+        }
+
+        // Power that moved along, and power that went through the moved blocks
+        for (Block block : moved) {
+            if (block.isPowerSource() || block.isNormalBlock()) {
+                this.level.updateAroundRedstone(block, null);
+                if (block instanceof BlockObserver && ((BlockObserver) block).isPowered()) {
+                    this.level.updateAroundRedstone(block.getSideVec(((BlockObserver) block).getBlockFace().getOpposite()), null);
+                }
+            }
+        }
+        for (Block block : placed) {
+            if (this.level.getBlockIdAt((int) block.x, (int) block.y, (int) block.z) == block.getId()) {
+                if (block.isPowerSource() || block.isNormalBlock()) {
+                    this.level.updateAroundRedstone(block, null);
+                }
+                this.level.getBlock(block).onMovedByPiston();
+            }
+        }
+    }
+
+    /**
+     * The block entity a piston has to move together with a block. Pistons get a new one, and data that plugins keep for
+     * blocks without a block entity belongs to the position.
+     */
+    private static BlockEntity getBlockEntityToMove(Block block) {
+        if (block instanceof BlockPistonBase) {
+            return null;
+        }
+        BlockEntity blockEntity = block.getLevel().getBlockEntity(block);
+        return blockEntity instanceof PersistentDataContainerBlockEntity ? null : blockEntity;
     }
 
     public static boolean canPush(Block block, BlockFace face, boolean destroyBlocks) {
@@ -278,7 +406,8 @@ public abstract class BlockPistonBase extends BlockSolidMeta implements Faceable
                     return destroyBlocks;
                 }
             } else return !((BlockPistonBase) block).isExtended();
-            return true;
+            BlockEntity blockEntity = getBlockEntityToMove(block);
+            return blockEntity == null || blockEntity.canBeMovedByPiston();
         }
         return false;
     }
@@ -332,13 +461,13 @@ public abstract class BlockPistonBase extends BlockSolidMeta implements Faceable
             } else if (!this.addBlockLine(this.blockToMove)) {
                 return false;
             } else {
-                /*if (false) { //todo?
-                    for (Block b : this.toMove) {
-                        if (b.getId() == SLIME_BLOCK && !this.addBranchingBlocks(b)) {
-                            return false;
-                        }
+                // The list grows while it is checked: a dragged slime block drags what is around it too
+                for (int i = 0; i < this.toMove.size(); ++i) {
+                    Block b = this.toMove.get(i);
+                    if (isSticky(b) && !this.addBranchingBlocks(b)) {
+                        return false;
                     }
-                }*/
+                }
 
                 return true;
             }
@@ -361,10 +490,10 @@ public abstract class BlockPistonBase extends BlockSolidMeta implements Faceable
                 if (count + this.toMove.size() > 12) {
                     return false;
                 } else {
-                    /*while (false && block.getId() == SLIME_BLOCK) {
-                        block = origin.getSide(this.moveDirection.getOpposite(), count);
+                    while (isSticky(block)) {
+                        Block behind = origin.getSide(this.moveDirection.getOpposite(), count);
 
-                        if (block.getId() == AIR || !canPush(block, this.moveDirection, false) || block.equals(this.pistonPos)) {
+                        if (behind.getId() == AIR || !canStickTo(block, behind) || !canPush(behind, this.moveDirection, false) || behind.equals(this.pistonPos)) {
                             break;
                         }
 
@@ -373,12 +502,13 @@ public abstract class BlockPistonBase extends BlockSolidMeta implements Faceable
                         if (count + this.toMove.size() > 12) {
                             return false;
                         }
-                    }*/
+                        block = behind;
+                    }
 
                     int blockCount = 0;
 
                     for (int step = count - 1; step >= 0; --step) {
-                        Block aBlock = block.getSide(this.moveDirection.getOpposite(), step);
+                        Block aBlock = origin.getSide(this.moveDirection.getOpposite(), step);
                         if (aBlock.breakWhenPushed()) {
                             return true; // shouldn't be possible?
                         }
@@ -389,19 +519,19 @@ public abstract class BlockPistonBase extends BlockSolidMeta implements Faceable
                     int steps = 1;
 
                     while (true) {
-                        Block nextBlock = block.getSide(this.moveDirection, steps);
+                        Block nextBlock = origin.getSide(this.moveDirection, steps);
                         int index = this.toMove.indexOf(nextBlock);
 
                         if (index > -1) {
                             this.reorderListAtCollision(blockCount, index);
 
-                            /*for (int l = 0; l <= index + blockCount; ++l) {
+                            for (int l = 0; l <= index + blockCount; ++l) {
                                 Block b = this.toMove.get(l);
 
-                                if (b.getId() == SLIME_BLOCK && !this.addBranchingBlocks(b)) {
+                                if (isSticky(b) && !this.addBranchingBlocks(b)) {
                                     return false;
                                 }
-                            }*/
+                            }
 
                             return true;
                         }
@@ -450,15 +580,32 @@ public abstract class BlockPistonBase extends BlockSolidMeta implements Faceable
             this.toMove.addAll(list2);
         }
 
-        /*private boolean addBranchingBlocks(Block block) {
+        private boolean addBranchingBlocks(Block block) {
             for (BlockFace face : BlockFace.values()) {
-                if (face.getAxis() != this.moveDirection.getAxis() && !this.addBlockLine(block.getSide(face))) {
+                if (face.getAxis() == this.moveDirection.getAxis()) {
+                    continue;
+                }
+                Block side = block.getSide(face);
+                if (canStickTo(block, side) && !this.addBlockLine(side)) {
                     return false;
                 }
             }
 
             return true;
-        }*/
+        }
+
+        /** Slime and honey blocks drag the blocks around them along. */
+        private static boolean isSticky(Block block) {
+            return block.getId() == SLIME_BLOCK || block.getId() == HONEY_BLOCK;
+        }
+
+        /** Slime and honey do not stick to each other. */
+        private static boolean canStickTo(Block a, Block b) {
+            if (a.getId() == HONEY_BLOCK && b.getId() == SLIME_BLOCK || a.getId() == SLIME_BLOCK && b.getId() == HONEY_BLOCK) {
+                return false;
+            }
+            return (isSticky(a) || isSticky(b)) && a.canBePulled() && b.canBePulled();
+        }
 
         public List<Block> getBlocksToMove() {
             return this.toMove;
