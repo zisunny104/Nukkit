@@ -199,7 +199,7 @@ public class BlockCrafter extends BlockSolidMeta {
     @Override
     public int onUpdate(int type) {
         if (type == Level.BLOCK_UPDATE_REDSTONE) {
-            boolean powered = level.isBlockPowered(this) || level.isBlockPowered(this.getSideVec(BlockFace.UP));
+            boolean powered = level.isBlockPowered(this);
             if (powered && !isTriggered()) {
                 this.setFlags(true, isCrafting());
                 level.scheduleUpdate(this, this, 4);
