@@ -306,6 +306,8 @@ public abstract class BlockPistonBase extends BlockSolidMeta implements Faceable
      * Take all blocks away first, then set them at their new places and update them only when everything is in place.
      * No block sees a half finished move that way.
      *
+     * @param blocks     blocks to move, in the order the calculator found them
+     * @param side       direction the blocks move in
      * @param pistonHead where to put the head, or null when the piston retracts
      */
     private void moveBlocks(List<Block> blocks, BlockFace side, Block pistonHead) {

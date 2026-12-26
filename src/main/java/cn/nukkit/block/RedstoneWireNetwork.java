@@ -274,9 +274,9 @@ final class RedstoneWireNetwork {
             int sideX = x + face.getXOffset();
             int sideZ = z + face.getZOffset();
 
-            Node level = this.nodeAt(sideX, y, sideZ);
-            if (level != null) {
-                consumer.accept(level);
+            Node beside = this.nodeAt(sideX, y, sideZ);
+            if (beside != null) {
+                consumer.accept(beside);
                 continue; // dust is no support for more dust above or below
             }
 
