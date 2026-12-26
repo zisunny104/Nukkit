@@ -240,6 +240,8 @@ public class BlockRedstoneWire extends BlockFlowable {
         } else if (BlockRedstoneDiode.isDiode(block)) {
             BlockFace face = ((BlockRedstoneDiode) block).getFacing();
             return face == side || face.getOpposite() == side;
+        } else if (block instanceof BlockObserver) {
+            return ((BlockObserver) block).getBlockFace() == side; // only at the side that gives power
         } else {
             return side != null && (block.isPowerSource() || turnsTo(block, side));
         }
