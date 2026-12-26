@@ -454,7 +454,15 @@ class Blocks {
         //
         list[COPPER_ORE] = BlockOreCopper.class; //566
         list[LIGHTNING_ROD] = BlockLightningRod.class; //567
+        list[HEAVY_CORE] = BlockHeavyCore.class; //571
+        list[CRAFTER] = BlockCrafter.class; //568
+        list[VAULT] = BlockVault.class; //569
+        list[TRIAL_SPAWNER] = BlockTrialSpawner.class; //570
         //
+        list[CAMERA_BLOCK] = BlockCamera.class; //242
+        list[217] = BlockStructureVoid.class;
+        list[720] = BlockClientRequestPlaceholder.class;
+        BlockElements.register(list);
         list[DRIPSTONE_BLOCK] = BlockDripstone.class; //572
         list[ROOTED_DIRT] = BlockDirtRooted.class; //573
         list[HANGING_ROOTS] = BlockRootsHanging.class; //574
