@@ -38,7 +38,7 @@ public class BlockRedstoneLampLit extends BlockRedstoneLamp {
             if (ev.isCancelled()) {
                 return 0;
             }
-            this.level.scheduleUpdate(this, 4);
+            this.level.scheduleUpdate(this, 6); // the Bedrock delay, 4 in Java Edition
             return 1;
         }
 
