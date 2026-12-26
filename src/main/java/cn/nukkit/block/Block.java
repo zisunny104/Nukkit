@@ -392,6 +392,13 @@ public abstract class Block extends Position implements Metadatable, Cloneable, 
         return true;
     }
 
+    /**
+     * Whether a sticky piston, slime or honey can drag this block along. Blocks that cannot be pushed cannot be pulled either.
+     */
+    public boolean canBePulled() {
+        return true;
+    }
+
     public boolean breakWhenPushed() {
         return false;
     }

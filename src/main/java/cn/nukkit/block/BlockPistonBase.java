@@ -158,7 +158,7 @@ public abstract class BlockPistonBase extends BlockSolidMeta implements Faceable
                 if (block.getId() == AIR) {
                     this.level.setBlock(this.getSideVec(facing), Block.get(BlockID.AIR), true, true);
                 }
-                boolean pulled = canPush(block, facing.getOpposite(), false) && (!(block instanceof BlockFlowable || block.breakWhenPushed()) || block.getId() == PISTON || block.getId() == STICKY_PISTON)
+                boolean pulled = block.canBePulled() && canPush(block, facing.getOpposite(), false) && (!(block instanceof BlockFlowable || block.breakWhenPushed()) || block.getId() == PISTON || block.getId() == STICKY_PISTON)
                         && this.doMove(false, null);
                 if (!pulled) {
                     // The head goes back also when nothing can be pulled or a plugin cancelled the pull
@@ -355,7 +355,9 @@ public abstract class BlockPistonBase extends BlockSolidMeta implements Faceable
             } else if (!this.addBlockLine(this.blockToMove)) {
                 return false;
             } else {
-                for (Block b : new ArrayList<>(this.toMove)) {
+                // The list grows while it is checked: a dragged slime block drags what is around it too
+                for (int i = 0; i < this.toMove.size(); ++i) {
+                    Block b = this.toMove.get(i);
                     if (isSticky(b) && !this.addBranchingBlocks(b)) {
                         return false;
                     }
@@ -474,7 +476,11 @@ public abstract class BlockPistonBase extends BlockSolidMeta implements Faceable
 
         private boolean addBranchingBlocks(Block block) {
             for (BlockFace face : BlockFace.values()) {
-                if (face.getAxis() != this.moveDirection.getAxis() && !this.addBlockLine(block.getSide(face))) {
+                if (face.getAxis() == this.moveDirection.getAxis()) {
+                    continue;
+                }
+                Block side = block.getSide(face);
+                if (canStickTo(block, side) && !this.addBlockLine(side)) {
                     return false;
                 }
             }
@@ -492,7 +498,7 @@ public abstract class BlockPistonBase extends BlockSolidMeta implements Faceable
             if (a.getId() == HONEY_BLOCK && b.getId() == SLIME_BLOCK || a.getId() == SLIME_BLOCK && b.getId() == HONEY_BLOCK) {
                 return false;
             }
-            return isSticky(a) || isSticky(b);
+            return (isSticky(a) || isSticky(b)) && a.canBePulled() && b.canBePulled();
         }
 
         public List<Block> getBlocksToMove() {
