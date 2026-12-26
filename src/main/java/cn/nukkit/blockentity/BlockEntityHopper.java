@@ -28,7 +28,17 @@ public class BlockEntityHopper extends BlockEntitySpawnable implements Inventory
 
     protected HopperInventory inventory;
 
+    /**
+     * Game ticks between two transfers
+     */
+    private static final int TRANSFER_COOLDOWN = 8;
+
     public int transferCooldown;
+
+    /**
+     * Level tick this hopper was last updated in
+     */
+    private long lastUpdate;
 
     private AxisAlignedBB pickupArea;
 
@@ -46,7 +56,7 @@ public class BlockEntityHopper extends BlockEntitySpawnable implements Inventory
         if (this.namedTag.contains("TransferCooldown")) {
             this.transferCooldown = this.namedTag.getInt("TransferCooldown");
         } else {
-            this.transferCooldown = 8;
+            this.transferCooldown = TRANSFER_COOLDOWN;
         }
 
         this.inventory = new HopperInventory(this);
@@ -101,6 +111,17 @@ public class BlockEntityHopper extends BlockEntitySpawnable implements Inventory
 
     public void setTransferCooldown(int transferCooldown) {
         this.transferCooldown = transferCooldown;
+    }
+
+    /**
+     * Start the cooldown after another block pushed an item into this hopper while it was empty. Without it the item
+     * would run through a line of hoppers in one tick.
+     */
+    public void onReceiveIntoEmpty() {
+        // Count from this tick, no matter whether this hopper is updated before or after the one that pushed
+        boolean updated = this.lastUpdate == this.level.getCurrentTick();
+        this.setTransferCooldown(updated ? TRANSFER_COOLDOWN : TRANSFER_COOLDOWN + 1);
+        this.setDirty();
     }
 
     @Override
@@ -170,6 +191,7 @@ public class BlockEntityHopper extends BlockEntitySpawnable implements Inventory
         }
 
         this.transferCooldown--;
+        this.lastUpdate = this.level.getCurrentTick();
 
         if (!this.isOnTransferCooldown()) {
             if (this.level.isBlockPowered(this.chunk, this)) {
@@ -191,7 +213,7 @@ public class BlockEntityHopper extends BlockEntitySpawnable implements Inventory
             }
 
             if (changed) {
-                this.setTransferCooldown(8);
+                this.setTransferCooldown(TRANSFER_COOLDOWN);
                 setDirty();
             }
         }
@@ -615,6 +637,7 @@ public class BlockEntityHopper extends BlockEntitySpawnable implements Inventory
                         continue;
                     }
 
+                    boolean wasEmpty = inventory.isEmpty();
                     Item[] items = inventory.addItem(itemToAdd);
 
                     if (items.length > 0) {
@@ -623,6 +646,9 @@ public class BlockEntityHopper extends BlockEntitySpawnable implements Inventory
 
                     item.count--;
                     this.inventory.setItem(i, item);
+                    if (wasEmpty && be instanceof BlockEntityHopper) {
+                        ((BlockEntityHopper) be).onReceiveIntoEmpty();
+                    }
                     return true;
                 }
             }
