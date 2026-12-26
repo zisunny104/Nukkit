@@ -152,9 +152,4 @@ public class BlockFurnaceBurning extends BlockSolidMeta {
     public boolean canHarvestWithHand() {
         return false;
     }
-
-    @Override
-    public boolean canBePushed() {
-        return false; // prevent item loss issue with pistons until a working implementation
-    }
 }

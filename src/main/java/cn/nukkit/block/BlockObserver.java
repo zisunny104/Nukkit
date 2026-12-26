@@ -126,10 +126,12 @@ public class BlockObserver extends BlockSolidMeta implements Faceable {
     /**
      * A piston moved this observer: it pulses at once, without the usual delay.
      */
-    void onMoved() {
-        if (!this.isPowered()) {
-            this.switchPower();
+    @Override
+    protected void onMovedByPiston() {
+        if (this.isPowered()) {
+            this.setPowered(false); // a pulse does not go on at the new place
         }
+        this.switchPower();
     }
 
     /**

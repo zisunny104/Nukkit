@@ -220,6 +220,14 @@ public class BlockCrafter extends BlockSolidMeta {
         return 0;
     }
 
+    @Override
+    protected void onMovedByPiston() {
+        super.onMovedByPiston();
+        if (this.isCrafting()) {
+            this.level.scheduleUpdate(this, this, 1);
+        }
+    }
+
     public void craft() {
         BlockEntity blockEntity = this.level.getBlockEntity(this);
         if (!(blockEntity instanceof BlockEntityCrafter)) {
@@ -290,10 +298,5 @@ public class BlockCrafter extends BlockSolidMeta {
         double offset = rand.nextDouble() * 0.1 + 0.2;
         Vector3 motion = new Vector3(front.getXOffset() * offset, 0.1, front.getZOffset() * offset);
         this.level.dropItem(pos, item, motion);
-    }
-
-    @Override
-    public boolean canBePushed() {
-        return false; // block entity contents would be lost
     }
 }

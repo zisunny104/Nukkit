@@ -1,8 +1,11 @@
 package cn.nukkit.blockentity;
 
+import cn.nukkit.Player;
 import cn.nukkit.Server;
 import cn.nukkit.block.Block;
 import cn.nukkit.block.BlockLayer;
+import cn.nukkit.inventory.Inventory;
+import cn.nukkit.inventory.InventoryHolder;
 import cn.nukkit.level.Position;
 import cn.nukkit.level.format.FullChunk;
 import cn.nukkit.level.persistence.PersistentDataContainer;
@@ -15,6 +18,7 @@ import com.google.common.collect.BiMap;
 import com.google.common.collect.HashBiMap;
 
 import java.lang.reflect.Constructor;
+import java.util.ArrayList;
 
 /**
  * @author MagicDroidX
@@ -252,6 +256,37 @@ public abstract class BlockEntity extends Position {
 
     public boolean isMovable() {
         return movable;
+    }
+
+    /**
+     * Whether a piston can move the block of this block entity along with its data. Locked containers and block entities
+     * that hold data of plugins stay where they are, because others may know them by their position.
+     */
+    public boolean canBeMovedByPiston() {
+        return this.isMovable() && !this.namedTag.contains("Lock") && !this.hasPersistentDataContainer() && this.getSaveId() != null;
+    }
+
+    /**
+     * Close this block entity to create it again at another place. All windows showing it are closed first, so that nobody
+     * can take the items twice.
+     *
+     * @return its data, still with the old position
+     */
+    public CompoundTag closeForMove() {
+        if (this instanceof InventoryHolder) {
+            // Before the items are saved: plugins may change them when a window closes
+            closeWindows(((InventoryHolder) this).getInventory());
+        }
+        this.saveNBT();
+        CompoundTag tag = this.namedTag.clone();
+        this.close();
+        return tag;
+    }
+
+    protected static void closeWindows(Inventory inventory) {
+        for (Player player : new ArrayList<>(inventory.getViewers())) {
+            player.removeWindow(inventory);
+        }
     }
 
     public static CompoundTag getDefaultCompound(Vector3 pos, String id) {

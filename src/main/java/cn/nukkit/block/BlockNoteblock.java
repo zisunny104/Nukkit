@@ -306,9 +306,4 @@ public class BlockNoteblock extends BlockSolid {
     public BlockColor getColor() {
         return BlockColor.WOOD_BLOCK_COLOR;
     }
-
-    @Override
-    public boolean canBePushed() {
-        return false; // prevent item loss issue with pistons until a working implementation
-    }
 }

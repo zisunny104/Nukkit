@@ -152,11 +152,6 @@ public class BlockLectern extends BlockTransparentMeta implements Faceable {
     }
 
     @Override
-    public boolean canBePushed() {
-        return false; // prevent item loss issue with pistons until a working implementation
-    }
-
-    @Override
     public boolean hasComparatorInputOverride() {
         return true;
     }

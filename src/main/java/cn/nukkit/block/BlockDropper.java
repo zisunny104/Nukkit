@@ -291,9 +291,4 @@ public class BlockDropper extends BlockSolidMeta implements Faceable {
 
         return 0;
     }
-
-    @Override
-    public boolean canBePushed() {
-        return false; // prevent item loss issue with pistons until a working implementation
-    }
 }

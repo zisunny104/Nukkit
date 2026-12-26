@@ -228,9 +228,4 @@ public class BlockDispenser extends BlockSolidMeta implements Faceable {
     public double getHardness() {
         return 3.5;
     }
-
-    @Override
-    public boolean canBePushed() {
-        return false; // prevent item loss issue with pistons until a working implementation
-    }
 }

@@ -65,4 +65,9 @@ public abstract class BlockTerracottaGlazed extends BlockSolidMeta {
     public Item toItem() {
         return new ItemBlock(Block.get(this.getId(), 0), 0);
     }
+
+    @Override
+    public boolean canBePulled() {
+        return false;
+    }
 }

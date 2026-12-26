@@ -103,11 +103,6 @@ public class BlockDaylightDetector extends BlockTransparent {
     }
 
     @Override
-    public boolean canBePushed() {
-        return false;
-    }
-
-    @Override
     public boolean isSolid() {
         return false;
     }
