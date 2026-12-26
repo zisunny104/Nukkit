@@ -484,7 +484,12 @@ public class BinaryStream {
 
         Block block = isBlock && id != Item.AIR ? item.getBlockUnsafe() : null;
         int blockRuntimeId = block == null ? 0 : GlobalBlockPalette.getOrCreateRuntimeId(block.getId(), block.getDamage());
-        this.putUnsignedVarInt(blockRuntimeId);
+        // the item instance form (creative content, recipe results) has a signed block runtime id
+        if (instanceItem) {
+            this.putVarInt(blockRuntimeId);
+        } else {
+            this.putUnsignedVarInt(blockRuntimeId);
+        }
 
         if (id == Item.AIR) {
             this.putUnsignedVarInt(0); // No user date
