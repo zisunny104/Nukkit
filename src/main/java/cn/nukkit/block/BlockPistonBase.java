@@ -30,6 +30,11 @@ public abstract class BlockPistonBase extends BlockSolidMeta implements Faceable
      */
     private static final int START_DELAY = 2;
 
+    /**
+     * Game ticks a started movement takes until the blocks arrive
+     */
+    private static final int TRAVEL_TIME = 2;
+
     public boolean sticky;
 
     public BlockPistonBase() {
@@ -122,13 +127,25 @@ public abstract class BlockPistonBase extends BlockSolidMeta implements Faceable
      * the middle of a power calculation, and a piston that moves a part of its own power line would call itself forever.
      */
     private void scheduleMove() {
+        BlockEntityPistonArm arm = this.getArm();
+        if (arm != null && arm.arrivesAt > this.level.getCurrentTick()) {
+            return; // under way, the power is looked at again when it arrives
+        }
         if (this.isPowered() != this.isExtended()) {
             this.level.scheduleUpdate(this, START_DELAY);
         }
     }
 
+    private BlockEntityPistonArm getArm() {
+        BlockEntity blockEntity = this.level.getBlockEntity(this);
+        return blockEntity instanceof BlockEntityPistonArm ? (BlockEntityPistonArm) blockEntity : null;
+    }
+
     /**
-     * Extend or retract according to the power the piston gets now.
+     * The start delay or the travel time is over. After the start delay the power decides whether a movement begins,
+     * and a begun movement is carried out after the travel time, also when the power has changed meanwhile.
+     * <p>
+     * The blocks stay where they are until they arrive, so nothing is lost if the server stops on the way.
      */
     private void checkState() {
         // Don't create new piston head from the update it created when broken
@@ -136,8 +153,32 @@ public abstract class BlockPistonBase extends BlockSolidMeta implements Faceable
             return;
         }
 
+        BlockEntityPistonArm arm = this.getArm();
+        if (arm == null) {
+            this.move(this.isPowered());
+        } else if (arm.arrivesAt == 0) {
+            boolean isPowered = this.isPowered();
+            if (isPowered != this.isExtended()) {
+                arm.arrivesAt = this.level.getCurrentTick() + TRAVEL_TIME;
+                arm.arrivingExtended = isPowered;
+                this.level.scheduleUpdate(this, TRAVEL_TIME);
+            }
+        } else if (arm.arrivesAt <= this.level.getCurrentTick()) {
+            arm.arrivesAt = 0;
+            boolean before = this.isExtended();
+            this.move(arm.arrivingExtended);
+            // A blocked piston waits for the next update instead of trying again and again
+            if (this.isExtended() != before) {
+                this.scheduleMove();
+            }
+        }
+    }
+
+    /**
+     * Extend or retract now, if the piston is not in that state already.
+     */
+    private void move(boolean isPowered) {
         BlockFace facing = getFacing();
-        boolean isPowered = this.isPowered();
         boolean extended = isExtended();
 
         if (isPowered && !extended) {

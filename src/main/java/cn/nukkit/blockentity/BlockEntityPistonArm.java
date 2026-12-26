@@ -23,6 +23,15 @@ public class BlockEntityPistonArm extends BlockEntitySpawnable {
     public Vector3 attachedBlock;
     public boolean isMovable = true;
 
+    /**
+     * Level tick at which the running movement is carried out, or 0 while the piston rests. Not saved.
+     */
+    public long arrivesAt;
+    /**
+     * Whether the running movement extends the piston
+     */
+    public boolean arrivingExtended;
+
     public BlockEntityPistonArm(FullChunk chunk, CompoundTag nbt) {
         super(chunk, nbt);
     }
