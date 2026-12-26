@@ -124,4 +124,10 @@ public interface PluginLoader {
      * @see #enablePlugin
      */
     void disablePlugin(Plugin plugin);
+
+    /**
+     * Release everything the loader holds for a plugin that was already disabled (class loader, class cache).
+     */
+    default void unloadPlugin(Plugin plugin) {
+    }
 }

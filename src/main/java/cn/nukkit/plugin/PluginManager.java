@@ -2,7 +2,9 @@ package cn.nukkit.plugin;
 
 import cn.nukkit.Nukkit;
 import cn.nukkit.Server;
+import cn.nukkit.command.Command;
 import cn.nukkit.command.PluginCommand;
+import cn.nukkit.command.PluginIdentifiableCommand;
 import cn.nukkit.command.SimpleCommandMap;
 import cn.nukkit.event.*;
 import cn.nukkit.permission.Permissible;
@@ -108,7 +110,7 @@ public class PluginManager {
 
                                 return plugin;
                             }
-                        } catch (Exception e) {
+                        } catch (Throwable e) {
                             Server.getInstance().getLogger().critical("Could not load plugin", e);
                             return null;
                         }
@@ -324,6 +326,15 @@ public class PluginManager {
 
     public void removePermission(String name) {
         this.permissions.remove(name);
+        // The default sets would keep serving the stale Permission object (and its plugin's classes)
+        boolean wasOp = this.defaultPermsOp.remove(name) != null;
+        boolean wasPlayer = this.defaultPerms.remove(name) != null;
+        if (wasOp) {
+            this.dirtyPermissibles(true);
+        }
+        if (wasPlayer) {
+            this.dirtyPermissibles(false);
+        }
     }
 
     public void removePermission(Permission permission) {
@@ -518,6 +529,42 @@ public class PluginManager {
                 this.removePermission(permission);
             }
         }
+    }
+
+    /**
+     * Fully remove a plugin: disable it, drop its listeners, commands and permissions and close its class loader.
+     * Dependents are not touched, see {@link PluginReloader}.
+     */
+    public void unloadPlugin(Plugin plugin) {
+        String name = plugin.getDescription().getName();
+        if (this.plugins.get(name) != plugin) {
+            return;
+        }
+        this.disablePlugin(plugin);
+        this.server.getScheduler().cancelTask(plugin);
+        HandlerList.unregisterAll(plugin);
+        for (Permission permission : plugin.getDescription().getPermissions()) {
+            this.removePermission(permission);
+        }
+
+        ClassLoader pluginLoader = plugin.getClass().getClassLoader();
+        Set<Command> removed = new HashSet<>();
+        Iterator<Map.Entry<String, Command>> it = this.commandMap.getCommands().entrySet().iterator();
+        while (it.hasNext()) {
+            Command command = it.next().getValue();
+            boolean owned = command instanceof PluginIdentifiableCommand && ((PluginIdentifiableCommand) command).getPlugin() == plugin
+                    || command.getClass().getClassLoader() == pluginLoader;
+            if (owned) {
+                it.remove();
+                removed.add(command);
+            }
+        }
+        for (Command command : removed) {
+            command.unregister(this.commandMap);
+        }
+
+        this.plugins.remove(name);
+        plugin.getPluginLoader().unloadPlugin(plugin);
     }
 
     public void clearPlugins() {

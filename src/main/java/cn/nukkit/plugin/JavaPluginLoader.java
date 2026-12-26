@@ -47,6 +47,7 @@ public class JavaPluginLoader implements PluginLoader {
             PluginClassLoader classLoader = new PluginClassLoader(this, this.getClass().getClassLoader(), file);
             this.classLoaders.put(description.getName(), classLoader);
             PluginBase plugin;
+            boolean success = false;
             try {
                 Class<?> javaClass = classLoader.loadClass(className);
 
@@ -60,6 +61,7 @@ public class JavaPluginLoader implements PluginLoader {
                     plugin = pluginClass.newInstance();
                     this.initPlugin(plugin, description, dataFolder, file);
 
+                    success = true;
                     return plugin;
                 } catch (ClassCastException e) {
                     throw new PluginException("Error whilst initializing main class `" + description.getMain() + '\'', e);
@@ -68,6 +70,12 @@ public class JavaPluginLoader implements PluginLoader {
                 }
             } catch (ClassNotFoundException e) {
                 throw new PluginException("Couldn't load plugin " + description.getName() + ": main class not found");
+            } finally {
+                if (!success) {
+                    // A failed load must not leave its class loader (and the open jar) behind
+                    this.classLoaders.remove(description.getName(), classLoader);
+                    this.release(classLoader);
+                }
             }
         }
 
@@ -135,6 +143,28 @@ public class JavaPluginLoader implements PluginLoader {
             this.server.getPluginManager().callEvent(new PluginDisableEvent(plugin));
 
             ((PluginBase) plugin).setEnabled(false);
+        }
+    }
+
+    @Override
+    public void unloadPlugin(Plugin plugin) {
+        PluginClassLoader loader = this.classLoaders.get(plugin.getDescription().getName());
+        if (loader == null && plugin.getClass().getClassLoader() instanceof PluginClassLoader) {
+            loader = (PluginClassLoader) plugin.getClass().getClassLoader();
+        }
+        if (loader != null) {
+            this.classLoaders.remove(plugin.getDescription().getName(), loader);
+            this.release(loader);
+        }
+    }
+
+    private void release(PluginClassLoader loader) {
+        // The shared class cache would keep every class of the old jar alive
+        this.classes.values().removeIf(clazz -> clazz.getClassLoader() == loader);
+        try {
+            loader.close();
+        } catch (IOException e) {
+            this.server.getLogger().warning("Could not close the class loader: " + e.getMessage());
         }
     }
 
