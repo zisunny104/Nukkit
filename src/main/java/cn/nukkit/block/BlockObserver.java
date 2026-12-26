@@ -13,6 +13,11 @@ import cn.nukkit.utils.Faceable;
 public class BlockObserver extends BlockSolidMeta implements Faceable {
 
     /**
+     * Game ticks from a change to the pulse, and the length of the pulse
+     */
+    private static final int DELAY = 2;
+
+    /**
      * Where the block update happens. Used to check whether this observer should detect it.
      */
     private Vector3 updatePos;
@@ -94,36 +99,59 @@ public class BlockObserver extends BlockSolidMeta implements Faceable {
 
     @Override
     public int onUpdate(int type) {
-        if (type == Level.BLOCK_UPDATE_NORMAL && this.getSideVec(this.getBlockFace()).equals(this.updatePos) && !this.isPowered()) {
-            // Make sure the block still exists to prevent item duplication
-            if (this.level.getBlockIdAt((int) this.x, (int) this.y, (int) this.z) != this.getId()) {
-                return 0;
+        if (type == Level.BLOCK_UPDATE_NORMAL) {
+            if (this.getSideVec(this.getBlockFace()).equals(this.updatePos)) {
+                this.onObservedChange();
             }
-            RedstoneUpdateEvent ev = new RedstoneUpdateEvent(this);
-            this.level.getServer().getPluginManager().callEvent(ev);
-            if (ev.isCancelled()) {
-                return 0;
-            }
-            this.setPowered(true);
-            this.level.setBlock(this, this, false, false);
-            this.level.updateAroundRedstone(this, this.getBlockFace());
-            level.scheduleUpdate(this, 4);
-            return Level.BLOCK_UPDATE_NORMAL;
-        } else if (type == Level.BLOCK_UPDATE_SCHEDULED && this.isPowered()) {
-            // Make sure the block still exists to prevent item duplication
-            if (this.level.getBlockIdAt((int) this.x, (int) this.y, (int) this.z) != this.getId()) {
-                return 0;
-            }
-            RedstoneUpdateEvent ev = new RedstoneUpdateEvent(this);
-            this.level.getServer().getPluginManager().callEvent(ev);
-            if (ev.isCancelled()) {
-                return 0;
-            }
-            this.setPowered(false);
-            this.level.setBlock(this, this, false, false);
-            this.level.updateAroundRedstone(this, this.getBlockFace());
+        } else if (type == Level.BLOCK_UPDATE_SCHEDULED) {
+            this.switchPower();
         }
         return type;
+    }
+
+    /**
+     * The block this observer looks at changed: start a pulse after the observer delay. A change during a pulse is missed.
+     */
+    public void onObservedChange() {
+        Block current = this.level.getBlock(this); // updates are queued with the observer of that moment
+        if (!(current instanceof BlockObserver)) {
+            return;
+        }
+        // An observer that is on without a pending update lost it with its chunk: this turns it off again
+        if (!((BlockObserver) current).isPowered() || !this.level.isBlockTickPending(this, this)) {
+            this.level.scheduleUpdate(current, DELAY);
+        }
+    }
+
+    /**
+     * A piston moved this observer: it pulses at once, without the usual delay.
+     */
+    void onMoved() {
+        if (!this.isPowered()) {
+            this.switchPower();
+        }
+    }
+
+    /**
+     * Turn the pulse on, or off again, unless a plugin cancels it.
+     */
+    private void switchPower() {
+        RedstoneUpdateEvent ev = new RedstoneUpdateEvent(this);
+        this.level.getServer().getPluginManager().callEvent(ev);
+        if (ev.isCancelled()) {
+            return;
+        }
+
+        this.setPowered(!this.isPowered());
+        this.level.setBlock(this, this, false, false);
+        this.level.updateObservers(this);
+        Vector3 back = this.getSideVec(this.getBlockFace().getOpposite());
+        this.level.getBlock(back).onUpdate(Level.BLOCK_UPDATE_REDSTONE);
+        this.level.updateAroundRedstone(back, this.getBlockFace());
+
+        if (this.isPowered()) {
+            this.level.scheduleUpdate(this, DELAY);
+        }
     }
 
     @Override

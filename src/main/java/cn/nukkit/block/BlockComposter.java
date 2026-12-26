@@ -104,8 +104,25 @@ public class BlockComposter extends BlockTransparentMeta implements ItemID {
             return true;
         }
 
+        if (getChance(item) <= 0) {
+            return false;
+        }
+
+        if (this.fill(item, player) && player != null && !player.isCreative()) {
+            item.setCount(item.getCount() - 1);
+        }
+        return true;
+    }
+
+    /**
+     * Put one item into this composter. The caller takes the item away when this succeeds.
+     *
+     * @param player player who uses the item, or null if a block does
+     * @return false if the item cannot be composted, the composter is full or a plugin cancelled it
+     */
+    public boolean fill(Item item, Player player) {
         int chance = getChance(item);
-        if (chance <= 0) {
+        if (chance <= 0 || this.isFull()) {
             return false;
         }
 
@@ -114,11 +131,7 @@ public class BlockComposter extends BlockTransparentMeta implements ItemID {
         this.level.getServer().getPluginManager().callEvent(event);
 
         if (event.isCancelled()) {
-            return true;
-        }
-
-        if (player != null && !player.isCreative()) {
-            item.setCount(item.getCount() - 1);
+            return false;
         }
 
         if (event.isSuccess()) {

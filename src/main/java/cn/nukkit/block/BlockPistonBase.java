@@ -206,6 +206,7 @@ public abstract class BlockPistonBase extends BlockSolidMeta implements Faceable
             if (arm.isExtended() != extending) {
                 this.level.getServer().getPluginManager().callEvent(new BlockPistonChangeEvent(this, extending ? 0 : 15, extending ? 15 : 0));
                 arm.setExtended(extending);
+                this.level.updateObservers(this);
                 arm.broadcastMove();
                 if (arm.chunk != null) {
                     arm.chunk.setChanged();
@@ -261,6 +262,10 @@ public abstract class BlockPistonBase extends BlockSolidMeta implements Faceable
                 Vector3 newPos = block.getSideVec(side);
                 Block newBlock = newBlocks.get(i);
 
+                if (newBlock instanceof BlockObserver) {
+                    ((BlockObserver) newBlock).setPowered(false); // a pulse does not go on at the new place
+                }
+
                 // TODO: Change this to block entity
                 this.level.setBlock(newPos, newBlock, true, true);
 
@@ -277,6 +282,11 @@ public abstract class BlockPistonBase extends BlockSolidMeta implements Faceable
 
             if (pistonHead != null) {
                 this.level.setBlock(pistonHead, Block.get(this.getPistonHeadBlockId(), this.getDamage()), true, true);
+            }
+            for (Block block : newBlocks) {
+                if (block instanceof BlockObserver) {
+                    ((BlockObserver) block).onMoved();
+                }
             }
             return true;
         } else {

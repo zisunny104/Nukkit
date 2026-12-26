@@ -188,17 +188,23 @@ final class RedstoneWireNetwork {
             int x = block.getFloorX();
             int y = block.getFloorY();
             int z = block.getFloorZ();
+            boolean observed = false;
             for (BlockFace face : FACES) {
                 int sideX = x + face.getXOffset();
                 int sideY = y + face.getYOffset();
                 int sideZ = z + face.getZOffset();
                 affected.add(Hash.hashBlock(sideX, sideY, sideZ));
+                Block sideBlock = this.blockAt(sideX, sideY, sideZ);
+                observed |= sideBlock.getId() == Block.OBSERVER;
                 // Dust powers the block it points at, which activates the blocks around that one
-                if (this.blockAt(sideX, sideY, sideZ).isNormalBlock()) {
+                if (sideBlock.isNormalBlock()) {
                     for (BlockFace side : FACES) {
                         affected.add(Hash.hashBlock(sideX + side.getXOffset(), sideY + side.getYOffset(), sideZ + side.getZOffset()));
                     }
                 }
+            }
+            if (observed) {
+                this.level.updateObservers(block);
             }
         }
 

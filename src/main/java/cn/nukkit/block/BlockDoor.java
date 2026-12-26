@@ -309,6 +309,8 @@ public abstract class BlockDoor extends BlockTransparentMeta implements Faceable
 
         int data = down.getDamage() ^ 0x04;
         this.level.setBlockDataAt(down.getFloorX(), down.getFloorY(), down.getFloorZ(), data);
+        this.level.updateObservers(down);
+        this.level.updateObservers(up);
         if (this.isOpenAfter(data)) {
             this.level.addSound(this, Sound.RANDOM_DOOR_OPEN);
         } else {

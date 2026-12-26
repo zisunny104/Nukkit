@@ -252,13 +252,13 @@ public class BlockNoteblock extends BlockSolid {
         if (type == Level.BLOCK_UPDATE_REDSTONE) {
             BlockEntityMusic blockEntity = this.getBlockEntity();
             if (blockEntity != null) {
-                if (this.getLevel().isBlockPowered(this)) {
-                    if (!blockEntity.isPowered()) {
+                boolean powered = this.getLevel().isBlockPowered(this);
+                if (powered != blockEntity.isPowered()) {
+                    if (powered) {
                         this.emitSound();
                     }
-                    blockEntity.setPowered(true);
-                } else {
-                    blockEntity.setPowered(false);
+                    blockEntity.setPowered(powered);
+                    this.level.updateObservers(this);
                 }
             }
         }
