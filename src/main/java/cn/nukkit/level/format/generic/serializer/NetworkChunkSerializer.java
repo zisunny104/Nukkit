@@ -87,7 +87,13 @@ public class NetworkChunkSerializer {
         chunkData.setChunkSections(writtenSections);
     }
 
+    /** Diagnosis only: -Dnukkit.noChunkBlockEntities=true leaves the block entities out of the chunk data (they are still sent on their own). */
+    private static final boolean NO_BLOCK_ENTITIES = Boolean.getBoolean("nukkit.noChunkBlockEntities");
+
     private static byte[] serializeEntities(BaseChunk chunk) {
+        if (NO_BLOCK_ENTITIES) {
+            return new byte[0];
+        }
         List<CompoundTag> tagList = new ObjectArrayList<>();
         for (BlockEntity blockEntity : chunk.getBlockEntities().values()) {
             if (blockEntity instanceof BlockEntitySpawnable) {
