@@ -338,7 +338,16 @@ public class BlockRedstoneWire extends BlockFlowable {
         if (block.getId() == Block.REDSTONE_WIRE) {
             return 0;
         }
-        return block.isNormalBlock() ? getStrongPower(pos.getSideVec(face), face) : block.getWeakPower(face);
+        if (!block.isNormalBlock()) {
+            return block.getWeakPower(face);
+        }
+
+        // A strongly powered block passes its power on to dust at every side, not only opposite the source
+        int power = 0;
+        for (BlockFace side : BlockFace.values()) {
+            power = Math.max(power, this.getStrongPower(pos.getSideVec(side), side));
+        }
+        return power;
     }
 
     private int getStrongPower(Vector3 pos, BlockFace direction) {
