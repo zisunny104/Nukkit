@@ -9,6 +9,7 @@ import cn.nukkit.utils.BlockUpdateEntry;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 
 import java.util.Collections;
+import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
@@ -52,7 +53,10 @@ public class BlockUpdateScheduler {
             lastTick = tick;
             Set<BlockUpdateEntry> updates = pendingUpdates = queuedUpdates.remove(tick);
             if (updates != null) {
-                for (BlockUpdateEntry entry : updates) {
+                for (Iterator<BlockUpdateEntry> iterator = updates.iterator(); iterator.hasNext(); ) {
+                    BlockUpdateEntry entry = iterator.next();
+                    // Not pending any more once it runs, so that the block can schedule its next update from it
+                    iterator.remove();
                     try {
                         this.perform(entry);
                     } catch (Exception | StackOverflowError e) {
@@ -102,6 +106,9 @@ public class BlockUpdateScheduler {
         return set;
     }
 
+    /**
+     * @return whether an update of this block is due in the running tick and has not been run yet
+     */
     public boolean isBlockTickPending(Vector3 pos, Block block) {
         Set<BlockUpdateEntry> tmpUpdates = pendingUpdates;
         if (tmpUpdates == null || tmpUpdates.isEmpty()) return false;
