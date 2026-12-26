@@ -1,5 +1,6 @@
 package cn.nukkit.command.defaults;
 
+import cn.nukkit.Player;
 import cn.nukkit.command.Command;
 import cn.nukkit.command.CommandSender;
 import cn.nukkit.lang.TranslationContainer;
@@ -24,6 +25,11 @@ public class ReloadCommand extends VanillaCommand {
         }
 
         Command.broadcastCommandMessage(sender, new TranslationContainer(TextFormat.YELLOW + "%nukkit.command.reload.reloading" + TextFormat.WHITE));
+
+        // Packets are normally sent at the end of a tick, which does not come until the reload is done
+        for (Player player : sender.getServer().getOnlinePlayers().values()) {
+            player.getNetworkSession().flush();
+        }
 
         sender.getServer().reload();
 
