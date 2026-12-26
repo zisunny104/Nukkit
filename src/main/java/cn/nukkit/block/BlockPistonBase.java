@@ -23,6 +23,11 @@ import java.util.List;
  */
 public abstract class BlockPistonBase extends BlockSolidMeta implements Faceable {
 
+    /**
+     * Game ticks between a change of power and the piston starting to move
+     */
+    private static final int START_DELAY = 2;
+
     public boolean sticky;
 
     public BlockPistonBase() {
@@ -69,7 +74,7 @@ public abstract class BlockPistonBase extends BlockSolidMeta implements Faceable
                 .putBoolean("Sticky", this.sticky));
         be.spawnToAll();
 
-        this.checkState();
+        this.scheduleMove();
         return true;
     }
 
@@ -92,7 +97,10 @@ public abstract class BlockPistonBase extends BlockSolidMeta implements Faceable
 
     @Override
     public int onUpdate(int type) {
-        if (type != 6 && type != 1) {
+        if (type == Level.BLOCK_UPDATE_SCHEDULED) {
+            this.checkState();
+            return type;
+        } else if (type != Level.BLOCK_UPDATE_REDSTONE && type != Level.BLOCK_UPDATE_NORMAL) {
             return 0;
         } else {
             if (type == Level.BLOCK_UPDATE_REDSTONE) {
@@ -102,11 +110,24 @@ public abstract class BlockPistonBase extends BlockSolidMeta implements Faceable
                     return 0;
                 }
             }
-            this.checkState();
+            this.scheduleMove();
             return type;
         }
     }
 
+    /**
+     * Move after the start delay if the power asks for it. Moving right here is not an option: the update may come from
+     * the middle of a power calculation, and a piston that moves a part of its own power line would call itself forever.
+     */
+    private void scheduleMove() {
+        if (this.isPowered() != this.isExtended()) {
+            this.level.scheduleUpdate(this, START_DELAY);
+        }
+    }
+
+    /**
+     * Extend or retract according to the power the piston gets now.
+     */
     private void checkState() {
         // Don't create new piston head from the update it created when broken
         if (this.level.getBlockIdAt((int) this.x, (int) this.y, (int) this.z) != this.getId()) {
