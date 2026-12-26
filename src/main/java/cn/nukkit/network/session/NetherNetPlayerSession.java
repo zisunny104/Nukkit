@@ -66,7 +66,7 @@ public class NetherNetPlayerSession extends SimpleChannelInboundHandler<Object> 
 
     @Override
     public void channelInactive(ChannelHandlerContext ctx) {
-        this.stopReceiving("Channel Inactive");
+        this.stopReceiving(Server.getInstance().getLanguage().translateString("disconnectionScreen.disconnected"));
         this.outbound.clear();
         ctx.fireChannelInactive();
     }
@@ -129,7 +129,13 @@ public class NetherNetPlayerSession extends SimpleChannelInboundHandler<Object> 
             DataPacket packet;
             while ((packet = this.outbound.poll()) != null) {
                 if (!(packet instanceof BatchPacket)) {
-                    packet.tryEncode();
+                    try {
+                        packet.tryEncode();
+                    } catch (Throwable e) {
+                        // An encoding error in one packet must not drop the rest of the batch.
+                        log.error("Failed to encode {} for {}", packet.getClass().getSimpleName(), this.channel.remoteAddress(), e);
+                        continue;
+                    }
                 }
 
                 if (packet instanceof DisconnectPacket) {
@@ -160,7 +166,7 @@ public class NetherNetPlayerSession extends SimpleChannelInboundHandler<Object> 
                 this.sendPackets(toBatch);
             }
         } catch (Throwable e) {
-            log.error("Failed to tick RakNetPlayerSession for {}", this.channel.remoteAddress(), e);
+            log.error("Failed to tick NetherNetPlayerSession for {}", this.channel.remoteAddress(), e);
         }
     }
 
@@ -210,6 +216,7 @@ public class NetherNetPlayerSession extends SimpleChannelInboundHandler<Object> 
         }
 
         finalPayload.writeBytes(compressedPayload);
+        Server.getInstance().getNetwork().addStatistics(finalPayload.readableBytes(), 0);
         this.channel.writeAndFlush(finalPayload);
     }
 
@@ -252,6 +259,8 @@ public class NetherNetPlayerSession extends SimpleChannelInboundHandler<Object> 
         if (this.disconnectReason != null || !(msg instanceof ByteBuf buffer)) {
             return;
         }
+
+        Server.getInstance().getNetwork().addStatistics(0, buffer.readableBytes());
 
         try {
             if (!buffer.isReadable() || buffer.readableBytes() > MAX_INBOUND_BYTES) {
