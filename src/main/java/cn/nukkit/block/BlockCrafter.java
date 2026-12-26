@@ -220,6 +220,14 @@ public class BlockCrafter extends BlockSolidMeta {
         return 0;
     }
 
+    @Override
+    protected void onMovedByPiston() {
+        super.onMovedByPiston();
+        if (this.isCrafting()) {
+            this.level.scheduleUpdate(this, this, 1);
+        }
+    }
+
     public void craft() {
         BlockEntity blockEntity = this.level.getBlockEntity(this);
         if (!(blockEntity instanceof BlockEntityCrafter)) {

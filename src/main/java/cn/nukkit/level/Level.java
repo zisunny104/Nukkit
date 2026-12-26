@@ -1987,27 +1987,41 @@ public class Level implements ChunkManager, Metadatable, GeneratorTaskFactory {
         }
 
         if (update) {
-            if (block.hasComparatorInputOverride() || blockPrevious.hasComparatorInputOverride()) {
-                this.scheduleComparatorUpdate(block);
-            }
-            if (this.lightUpdatesEnabled && (blockPrevious.isTransparent() != block.isTransparent() || blockPrevious.getLightLevel() != block.getLightLevel())) {
-                addLightUpdate(x, y, z);
-            }
-            BlockUpdateEvent ev = new BlockUpdateEvent(block);
-            this.server.getPluginManager().callEvent(ev);
-            if (!ev.isCancelled()) {
-                for (Entity entity : this.getNearbyEntities(new SimpleAxisAlignedBB(x - 1, y - 1, z - 1, x + 1.1, y + 1.1, z + 1.1))) {
-                    if (entity.updateMode % 2 == 1) {
-                        entity.updateMode = 1;
-                    }
-                    entity.scheduleUpdate();
-                }
-                block = ev.getBlock();
-                if (!(block instanceof BlockObserver)) block.onUpdate(BLOCK_UPDATE_NORMAL);
-                this.updateAround(x, y, z);
-            }
+            this.updateChangedBlock(blockPrevious, block);
         }
         return true;
+    }
+
+    /**
+     * Update light, entities, comparators and the blocks around after a block changed. {@link #setBlock} does this itself
+     * when its update parameter is set; use this to set several blocks first and update all of them afterwards.
+     *
+     * @param blockPrevious block that was there before
+     * @param block         block that is there now
+     */
+    public void updateChangedBlock(Block blockPrevious, Block block) {
+        int x = block.getFloorX();
+        int y = block.getFloorY();
+        int z = block.getFloorZ();
+        if (block.hasComparatorInputOverride() || blockPrevious.hasComparatorInputOverride()) {
+            this.scheduleComparatorUpdate(block);
+        }
+        if (this.lightUpdatesEnabled && (blockPrevious.isTransparent() != block.isTransparent() || blockPrevious.getLightLevel() != block.getLightLevel())) {
+            addLightUpdate(x, y, z);
+        }
+        BlockUpdateEvent ev = new BlockUpdateEvent(block);
+        this.server.getPluginManager().callEvent(ev);
+        if (!ev.isCancelled()) {
+            for (Entity entity : this.getNearbyEntities(new SimpleAxisAlignedBB(x - 1, y - 1, z - 1, x + 1.1, y + 1.1, z + 1.1))) {
+                if (entity.updateMode % 2 == 1) {
+                    entity.updateMode = 1;
+                }
+                entity.scheduleUpdate();
+            }
+            block = ev.getBlock();
+            if (!(block instanceof BlockObserver)) block.onUpdate(BLOCK_UPDATE_NORMAL);
+            this.updateAround(x, y, z);
+        }
     }
 
     private void addBlockChange(int x, int y, int z) {

@@ -247,50 +247,85 @@ public abstract class BlockPistonBase extends BlockSolidMeta implements Faceable
                 }
             }
 
-            List<Block> newBlocks = new ArrayList<>(blocks);
             List<Block> destroyBlocks = calculator.getBlocksToDestroy();
-            BlockFace side = extending ? direction : direction.getOpposite();
-
             for (int i = destroyBlocks.size() - 1; i >= 0; --i) {
-                Block block = destroyBlocks.get(i);
-                this.level.useBreakOn(block);
+                this.level.useBreakOn(destroyBlocks.get(i));
             }
 
-            for (int i = blocks.size() - 1; i >= 0; --i) {
-                Block block = blocks.get(i);
-                this.level.setBlock(block, Block.get(BlockID.AIR), true, true);
-                Vector3 newPos = block.getSideVec(side);
-                Block newBlock = newBlocks.get(i);
-
-                if (newBlock instanceof BlockObserver) {
-                    ((BlockObserver) newBlock).setPowered(false); // a pulse does not go on at the new place
-                }
-
-                // TODO: Change this to block entity
-                this.level.setBlock(newPos, newBlock, true, true);
-
-                if (newBlock instanceof BlockPistonBase) {
-                    BlockEntityPistonArm be = (BlockEntityPistonArm) BlockEntity.createBlockEntity(BlockEntity.PISTON_ARM, newBlock.getChunk(), new CompoundTag("")
-                            .putString("id", BlockEntity.PISTON_ARM)
-                            .putInt("x", (int) newBlock.x)
-                            .putInt("y", (int) newBlock.y)
-                            .putInt("z", (int) newBlock.z)
-                            .putBoolean("Sticky", newBlock.getId() == STICKY_PISTON));
-                    be.spawnToAll();
-                }
-            }
-
-            if (pistonHead != null) {
-                this.level.setBlock(pistonHead, Block.get(this.getPistonHeadBlockId(), this.getDamage()), true, true);
-            }
-            for (Block block : newBlocks) {
-                if (block instanceof BlockObserver) {
-                    ((BlockObserver) block).onMoved();
-                }
-            }
+            this.moveBlocks(blocks, extending ? direction : direction.getOpposite(), pistonHead);
             return true;
         } else {
             return false;
+        }
+    }
+
+    /**
+     * Take all blocks away first, then set them at their new places and update them only when everything is in place.
+     * No block sees a half finished move that way.
+     *
+     * @param pistonHead where to put the head, or null when the piston retracts
+     */
+    private void moveBlocks(List<Block> blocks, BlockFace side, Block pistonHead) {
+        List<Block> moved = new ArrayList<>(blocks.size());
+        for (Block block : blocks) {
+            // Breaking the blocks in the way may have changed it
+            block = this.level.getBlock(block);
+            if (block.getId() == AIR) {
+                continue;
+            }
+
+            this.level.setBlock(block, Block.get(BlockID.AIR), true, false);
+            moved.add(block);
+        }
+
+        List<Block> placed = new ArrayList<>(moved.size());
+        for (Block block : moved) {
+            Block newBlock = block.clone();
+            this.level.setBlock(block.getSideVec(side), newBlock, true, false);
+            placed.add(newBlock);
+
+            if (newBlock instanceof BlockPistonBase) {
+                BlockEntityPistonArm be = (BlockEntityPistonArm) BlockEntity.createBlockEntity(BlockEntity.PISTON_ARM, newBlock.getChunk(), new CompoundTag("")
+                        .putString("id", BlockEntity.PISTON_ARM)
+                        .putInt("x", (int) newBlock.x)
+                        .putInt("y", (int) newBlock.y)
+                        .putInt("z", (int) newBlock.z)
+                        .putBoolean("Sticky", newBlock.getId() == STICKY_PISTON));
+                be.spawnToAll();
+            }
+        }
+
+        if (pistonHead != null) {
+            this.level.setBlock(pistonHead, Block.get(this.getPistonHeadBlockId(), this.getDamage()), true, true);
+        }
+
+        for (Block block : moved) {
+            Block left = this.level.getBlock(block);
+            if (left.getId() == AIR) {
+                this.level.updateChangedBlock(block, left);
+            }
+        }
+        for (Block block : placed) {
+            int previous = moved.indexOf(block); // positions are compared
+            this.level.updateChangedBlock(previous < 0 ? Block.get(AIR) : moved.get(previous), block);
+        }
+
+        // Power that moved along, and power that went through the moved blocks
+        for (Block block : moved) {
+            if (block.isPowerSource() || block.isNormalBlock()) {
+                this.level.updateAroundRedstone(block, null);
+                if (block instanceof BlockObserver && ((BlockObserver) block).isPowered()) {
+                    this.level.updateAroundRedstone(block.getSideVec(((BlockObserver) block).getBlockFace().getOpposite()), null);
+                }
+            }
+        }
+        for (Block block : placed) {
+            if (this.level.getBlockIdAt((int) block.x, (int) block.y, (int) block.z) == block.getId()) {
+                if (block.isPowerSource() || block.isNormalBlock()) {
+                    this.level.updateAroundRedstone(block, null);
+                }
+                this.level.getBlock(block).onMovedByPiston();
+            }
         }
     }
 
