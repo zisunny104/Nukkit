@@ -2,6 +2,7 @@ package cn.nukkit.block;
 
 import cn.nukkit.Player;
 import cn.nukkit.blockentity.BlockEntity;
+import cn.nukkit.event.block.BlockDispenseEvent;
 import cn.nukkit.blockentity.BlockEntityDispenser;
 import cn.nukkit.dispenser.DispenseBehavior;
 import cn.nukkit.dispenser.DispenseBehaviorRegister;
@@ -181,6 +182,12 @@ public class BlockDispenser extends BlockSolidMeta implements Faceable {
         }
 
         Item target = original.clone();
+
+        BlockDispenseEvent event = new BlockDispenseEvent(this, original.clone(), this.getSide(getBlockFace()));
+        this.level.getServer().getPluginManager().callEvent(event);
+        if (event.isCancelled()) {
+            return;
+        }
 
         DispenseBehavior behavior = DispenseBehaviorRegister.getBehavior(target.getId());
         Item result = behavior.dispense(this, getBlockFace(), target);
