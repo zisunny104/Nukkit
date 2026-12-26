@@ -1,6 +1,6 @@
 package cn.nukkit.block;
 
-public class BlockWaxedWeatheredCopperChest extends BlockChest {
+public class BlockWaxedWeatheredCopperChest extends BlockCopperChestBase {
 
     public BlockWaxedWeatheredCopperChest() {
         this(0);
@@ -18,10 +18,5 @@ public class BlockWaxedWeatheredCopperChest extends BlockChest {
     @Override
     public String getName() {
         return "Waxed Weathered Copper Chest";
-    }
-
-    @Override
-    protected boolean canPairWith(Block other) {
-        return other.getId() == this.getId();
     }
 }
