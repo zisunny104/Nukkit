@@ -53,19 +53,31 @@ public class BlockUpdateScheduler {
             Set<BlockUpdateEntry> updates = pendingUpdates = queuedUpdates.remove(tick);
             if (updates != null) {
                 for (BlockUpdateEntry entry : updates) {
-                    if (level.isAreaLoaded(new SimpleAxisAlignedBB(entry.pos, entry.pos))) {
-                        Block block = level.getBlock(entry.pos, entry.block.getLayer(), true);
-
-                        if (Block.equals(block, entry.block, false)) {
-                            block.onUpdate(Level.BLOCK_UPDATE_SCHEDULED);
-                        }
-                    } else {
-                        level.scheduleUpdate(entry.block, entry.pos, 0);
+                    try {
+                        this.perform(entry);
+                    } catch (Exception | StackOverflowError e) {
+                        // One failing block must not cost all the others in this tick their update
+                        level.getServer().getLogger().error("Scheduled update failed for " + entry.block + " at " + entry.pos + " in " + level.getFolderName(), e);
                     }
                 }
             }
         } finally {
             pendingUpdates = null;
+        }
+    }
+
+    /**
+     * Run one scheduled update, if the block it was scheduled for is still there.
+     */
+    private void perform(BlockUpdateEntry entry) {
+        if (level.isAreaLoaded(new SimpleAxisAlignedBB(entry.pos, entry.pos))) {
+            Block block = level.getBlock(entry.pos, entry.block.getLayer(), true);
+
+            if (Block.equals(block, entry.block, false)) {
+                block.onUpdate(Level.BLOCK_UPDATE_SCHEDULED);
+            }
+        } else {
+            level.scheduleUpdate(entry.block, entry.pos, 0);
         }
     }
 
