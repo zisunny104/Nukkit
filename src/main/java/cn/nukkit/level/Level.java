@@ -866,6 +866,11 @@ public class Level implements ChunkManager, Metadatable, GeneratorTaskFactory {
 
         Block block;
         while ((block = this.normalUpdateQueue.poll()) != null) {
+            Block current = this.getBlock(null, block.getFloorX(), block.getFloorY(), block.getFloorZ(), block.getLayer(), false);
+            if (current.getId() != block.getId()) {
+                // Another block took its place since, updating the old one could bring it back
+                block = current;
+            }
             block.onUpdate(BLOCK_UPDATE_NORMAL);
         }
 
