@@ -68,6 +68,14 @@ public class BlockTarget extends BlockSolid {
         return true;
     }
 
+    /**
+     * A target block gives off power when it is hit, and still conducts the power of the blocks around it.
+     */
+    @Override
+    public boolean isNormalBlock() {
+        return true;
+    }
+
     @Override
     public int getWeakPower(BlockFace face) {
         for (Entity e : level.getCollidingEntities(new SimpleAxisAlignedBB(x - 0.000001, y - 0.000001, z - 0.000001, x + 1.000001, y + 1.000001, z + 1.000001))) {

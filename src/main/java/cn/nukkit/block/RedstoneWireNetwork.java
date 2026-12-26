@@ -324,11 +324,11 @@ final class RedstoneWireNetwork {
         if (block.getId() == Block.AIR || block.getId() == Block.REDSTONE_WIRE) {
             return 0;
         }
+        int power = block.getWeakPower(face);
         if (!block.isNormalBlock()) {
-            return block.getWeakPower(face);
+            return power;
         }
 
-        int power = 0;
         for (BlockFace side : FACES) {
             Block source = this.blockAt(x + side.getXOffset(), y + side.getYOffset(), z + side.getZOffset());
             // Dust powers a block only weakly, which does not reach other dust

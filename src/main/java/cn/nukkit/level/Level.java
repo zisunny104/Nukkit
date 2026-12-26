@@ -3996,7 +3996,9 @@ public class Level implements ChunkManager, Metadatable, GeneratorTaskFactory {
 
     private int getRedstonePower(FullChunk cachedChunk, Vector3 pos, BlockFace face) {
         Block block = this.getBlock(cachedChunk, pos.getFloorX(), pos.getFloorY(), pos.getFloorZ(), true);
-        return block.isNormalBlock() ? this.getStrongPower(cachedChunk, pos) : block.getWeakPower(face);
+        int power = block.getWeakPower(face);
+        // A conducting block passes on what powers it, some (target blocks) also give off power themselves
+        return block.isNormalBlock() ? Math.max(power, this.getStrongPower(cachedChunk, pos)) : power;
     }
 
     public boolean isBlockPowered(Vector3 pos) {
