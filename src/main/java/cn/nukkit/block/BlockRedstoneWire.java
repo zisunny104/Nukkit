@@ -44,6 +44,7 @@ public class BlockRedstoneWire extends BlockFlowable {
         }
 
         this.getLevel().setBlock(block, this, true, false);
+        this.level.updateObservers(this);
         new RedstoneWireNetwork(this.level).update(this);
         for (BlockFace blockFace : BlockFace.values()) {
             this.level.updateAroundRedstone(this.getSideVec(blockFace), blockFace.getOpposite());

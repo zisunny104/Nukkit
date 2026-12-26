@@ -1433,6 +1433,30 @@ public class Level implements ChunkManager, Metadatable, GeneratorTaskFactory {
         }
     }
 
+    /**
+     * Tell the observers that look at a block that it changed. Only needed for changes that do not update the blocks
+     * around, like the strength of redstone dust or the contents of a chest.
+     */
+    public void updateObservers(Vector3 pos) {
+        for (BlockFace face : BlockFace.values()) {
+            int x = pos.getFloorX() + face.getXOffset();
+            int y = pos.getFloorY() + face.getYOffset();
+            int z = pos.getFloorZ() + face.getZOffset();
+            if (!this.isChunkLoaded(x >> 4, z >> 4) || this.getBlockIdAt(x, y, z) != BlockID.OBSERVER) {
+                continue;
+            }
+
+            BlockObserver observer = (BlockObserver) this.getBlock(x, y, z);
+            if (observer.getBlockFace() == face.getOpposite()) {
+                BlockUpdateEvent ev = new BlockUpdateEvent(observer);
+                this.server.getPluginManager().callEvent(ev);
+                if (!ev.isCancelled()) {
+                    observer.onObservedChange();
+                }
+            }
+        }
+    }
+
     public void scheduleUpdate(Block pos, int delay) {
         this.scheduleUpdate(pos, pos, delay, 0, true);
     }

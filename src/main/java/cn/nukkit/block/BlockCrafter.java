@@ -115,6 +115,7 @@ public class BlockCrafter extends BlockSolidMeta {
         }
         this.setDamage(meta);
         this.level.setBlock((int) this.x, (int) this.y, (int) this.z, BlockLayer.NORMAL, this, false, false, false);
+        this.level.updateObservers(this);
     }
 
     private static int orientationOf(BlockFace front, BlockFace top) {

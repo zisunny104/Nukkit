@@ -128,6 +128,7 @@ public class BlockHopper extends BlockTransparentMeta implements Faceable {
             if (powered == this.isEnabled()) {
                 this.setEnabled(!powered);
                 this.level.setBlock((int) this.x, (int) this.y, (int) this.z, BlockLayer.NORMAL, this, false, false, false); // No need to send this to client
+                this.level.updateObservers(this);
             }
 
             return type;

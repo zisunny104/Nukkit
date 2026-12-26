@@ -141,10 +141,12 @@ public class BlockDispenser extends BlockSolidMeta implements Faceable {
             if (powered && !isTriggered()) {
                 this.setTriggered(true);
                 this.level.setBlock((int) this.x, (int) this.y, (int) this.z, BlockLayer.NORMAL, this, false, false, false); // No need to send this to client
+                this.level.updateObservers(this);
                 level.scheduleUpdate(this, this, 4);
             } else if (!powered && isTriggered()) {
                 this.setTriggered(false);
                 this.level.setBlock((int) this.x, (int) this.y, (int) this.z, BlockLayer.NORMAL, this, false, false, false); // No need to send this to client
+                this.level.updateObservers(this);
             }
 
             return type;
