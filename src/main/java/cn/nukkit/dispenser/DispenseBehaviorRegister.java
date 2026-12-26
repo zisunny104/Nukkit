@@ -49,6 +49,7 @@ public final class DispenseBehaviorRegister {
         //TODO: spectral arrow
         registerBehavior(ItemID.EGG, new ProjectileDispenseBehavior("Egg"));
         registerBehavior(ItemID.SNOWBALL, new ProjectileDispenseBehavior("Snowball"));
+        registerBehavior(ItemID.ICE_BALL, new ProjectileDispenseBehavior("IceBall"));
         registerBehavior(ItemID.EXPERIENCE_BOTTLE, new ProjectileDispenseBehavior("ThrownExpBottle") {
             @Override
             protected float getAccuracy() {

@@ -496,4 +496,6 @@ public interface ItemID {
     int PALE_OAK_SIGN = 852;
     int POPLAR_DOOR = 853;
     int POPLAR_SIGN = 854;
+    int ICE_BALL = 942;
+    int MUSIC_DISC_FLURRY = 943;
 }

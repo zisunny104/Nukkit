@@ -1015,5 +1015,33 @@ class Blocks {
         list[WAXED_OXIDIZED_COPPER_CHAIN] = BlockWaxedOxidizedCopperChain.class; //1313
         list[WAXED_OXIDIZED_COPPER_CHEST] = BlockWaxedOxidizedCopperChest.class; //1314
         list[WAXED_OXIDIZED_COPPER_GOLEM_STATUE] = BlockWaxedOxidizedCopperGolemStatue.class; //1315
+        list[CALCITE_SLAB] = BlockSlabCalcite.class; //1316
+        list[CALCITE_DOUBLE_SLAB] = BlockDoubleSlabCalcite.class; //1317
+        list[CALCITE_STAIRS] = BlockStairsCalcite.class; //1318
+        list[CALCITE_WALL] = BlockWallCalcite.class; //1319
+        list[POLISHED_CALCITE] = BlockCalcitePolished.class; //1320
+        list[POLISHED_CALCITE_SLAB] = BlockSlabCalcitePolished.class; //1321
+        list[POLISHED_CALCITE_DOUBLE_SLAB] = BlockDoubleSlabCalcitePolished.class; //1322
+        list[POLISHED_CALCITE_STAIRS] = BlockStairsCalcitePolished.class; //1323
+        list[POLISHED_CALCITE_WALL] = BlockWallCalcitePolished.class; //1324
+        list[POLISHED_CALCITE_BRICKS] = BlockCalcitePolishedBricks.class; //1325
+        list[POLISHED_CALCITE_BRICK_SLAB] = BlockSlabCalcitePolishedBrick.class; //1326
+        list[POLISHED_CALCITE_BRICK_DOUBLE_SLAB] = BlockDoubleSlabCalcitePolishedBrick.class; //1327
+        list[POLISHED_CALCITE_BRICK_STAIRS] = BlockStairsCalcitePolishedBrick.class; //1328
+        list[POLISHED_CALCITE_BRICK_WALL] = BlockWallCalcitePolishedBrick.class; //1329
+        list[PACKED_ICE_BRICKS] = BlockPackedIceBricks.class; //1330
+        list[PACKED_ICE_BRICK_SLAB] = BlockSlabPackedIceBrick.class; //1331
+        list[PACKED_ICE_BRICK_DOUBLE_SLAB] = BlockDoubleSlabPackedIceBrick.class; //1332
+        list[PACKED_ICE_BRICK_STAIRS] = BlockStairsPackedIceBrick.class; //1333
+        list[PACKED_ICE_BRICK_WALL] = BlockWallPackedIceBrick.class; //1334
+        list[SNOW_BRICKS] = BlockSnowBricks.class; //1335
+        list[SNOW_BRICK_SLAB] = BlockSlabSnowBrick.class; //1336
+        list[SNOW_BRICK_DOUBLE_SLAB] = BlockDoubleSlabSnowBrick.class; //1337
+        list[SNOW_BRICK_STAIRS] = BlockStairsSnowBrick.class; //1338
+        list[SNOW_BRICK_WALL] = BlockWallSnowBrick.class; //1339
+        list[CALCITE_PILLAR] = BlockCalcitePillar.class; //1340
+        list[CHISELED_PACKED_ICE] = BlockPackedIceChiseled.class; //1341
+        list[CHISELED_SOULSHALE] = BlockSoulshaleChiseled.class; //1342
+        list[BRITTLE_ICE] = BlockBrittleIce.class; //1343
     }
 }
