@@ -2,6 +2,8 @@ package cn.nukkit.block;
 
 import cn.nukkit.Player;
 import cn.nukkit.block.properties.OxidizationLevel;
+import cn.nukkit.blockentity.BlockEntity;
+import cn.nukkit.blockentity.BlockEntitySpawnable;
 import cn.nukkit.item.Item;
 
 /**
@@ -32,13 +34,32 @@ public interface CopperFamily extends Oxidizable, Waxable {
 
     @Override
     default Block getStateWithOxidizationLevel(OxidizationLevel level) {
-        return Block.get(this.getFamilyIds()[(this.isWaxed() ? 4 : 0) + level.ordinal()], this.getDamage());
+        return this.stateAt((this.isWaxed() ? 4 : 0) + level.ordinal());
     }
 
     @Override
     default boolean setOxidizationLevel(OxidizationLevel level) {
         Block self = (Block) this;
-        return level == this.getOxidizationLevel() || self.getLevel().setBlock(self, this.getStateWithOxidizationLevel(level));
+        return level == this.getOxidizationLevel() || this.replaceKeepingBlockEntity(this.getStateWithOxidizationLevel(level));
+    }
+
+    /**
+     * The client drops the block entity of a block that is replaced, so a statue lost its pose until the chunk was sent again.
+     */
+    private boolean replaceKeepingBlockEntity(Block replacement) {
+        Block self = (Block) this;
+        var level = self.getLevel();
+        boolean hasSpawnable = level.getBlockEntity(self) instanceof BlockEntitySpawnable;
+        // Send the new block before its block entity so the client does not discard the latter.
+        boolean replaced = hasSpawnable ? level.setBlock(self, replacement, true) : level.setBlock(self, replacement);
+        if (!replaced) {
+            return false;
+        }
+        BlockEntity blockEntity = level.getBlockEntity(self);
+        if (blockEntity instanceof BlockEntitySpawnable) {
+            ((BlockEntitySpawnable) blockEntity).spawnToAll();
+        }
+        return true;
     }
 
     @Override
@@ -46,9 +67,20 @@ public interface CopperFamily extends Oxidizable, Waxable {
         if (waxed == this.isWaxed()) {
             return true;
         }
-        Block self = (Block) this;
         int index = this.indexInFamily() % 4 + (waxed ? 4 : 0);
-        return self.getLevel().setBlock(self, Block.get(this.getFamilyIds()[index], this.getDamage()));
+        return this.replaceKeepingBlockEntity(this.stateAt(index));
+    }
+
+    @Override
+    default boolean applyOxidizedState(Block block, Block replacement) {
+        if (replacement instanceof CopperFamily family && family.getFamilyIds() == this.getFamilyIds()) {
+            return this.replaceKeepingBlockEntity(replacement);
+        }
+        return Oxidizable.super.applyOxidizedState(block, replacement);
+    }
+
+    private Block stateAt(int index) {
+        return Block.get(this.getFamilyIds()[index], this.getDamage());
     }
 
     private int indexInFamily() {

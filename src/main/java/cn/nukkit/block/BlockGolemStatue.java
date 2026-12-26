@@ -2,18 +2,22 @@ package cn.nukkit.block;
 
 import cn.nukkit.Player;
 import cn.nukkit.blockentity.BlockEntity;
+import cn.nukkit.blockentity.BlockEntityCopperGolemStatue;
 import cn.nukkit.item.Item;
 import cn.nukkit.item.ItemBlock;
 import cn.nukkit.item.ItemTool;
 import cn.nukkit.math.BlockFace;
 import cn.nukkit.nbt.tag.CompoundTag;
+import cn.nukkit.nbt.tag.Tag;
 import cn.nukkit.utils.Faceable;
 
 /**
- * A copper golem statue. Data: the facing (south, west, north, east).
- * TODO: changing the pose by interacting, turning back into a golem.
+ * A copper golem statue. Data: the facing (south, west, north, east), the pose is kept by the block entity.
+ * TODO: turning back into a golem.
  */
 public abstract class BlockGolemStatue extends BlockTransparentMeta implements Faceable, CopperFamily {
+
+    private static final int POSE_COUNT = 4;
 
     protected BlockGolemStatue(int meta) {
         super(meta);
@@ -32,11 +36,42 @@ public abstract class BlockGolemStatue extends BlockTransparentMeta implements F
             return false;
         }
 
-        BlockEntity.createBlockEntity(BlockEntity.COPPER_GOLEM_STATUE, this.getChunk(), new CompoundTag()
+        CompoundTag nbt = new CompoundTag()
                 .putString("id", BlockEntity.COPPER_GOLEM_STATUE)
                 .putInt("x", (int) block.x)
                 .putInt("y", (int) block.y)
-                .putInt("z", (int) block.z));
+                .putInt("z", (int) block.z);
+        if (item.hasCustomBlockData()) {
+            for (Tag tag : item.getCustomBlockData().getAllTags()) {
+                nbt.put(tag.getName(), tag);
+            }
+        }
+        BlockEntity.createBlockEntity(BlockEntity.COPPER_GOLEM_STATUE, this.getChunk(), nbt);
+        return true;
+    }
+
+    @Override
+    public boolean canBeActivated() {
+        return true;
+    }
+
+    @Override
+    public boolean onActivate(Item item, Player player) {
+        return CopperFamily.super.onActivate(item, player) || this.switchPose(item, player);
+    }
+
+    /**
+     * Switches to the next pose. An axe is left alone, it only scrapes.
+     */
+    private boolean switchPose(Item item, Player player) {
+        if (player == null || item.isAxe()
+                || !(this.getLevel().getBlockEntity(this) instanceof BlockEntityCopperGolemStatue statue)) {
+            return false;
+        }
+
+        statue.namedTag.putInt("Pose", (statue.namedTag.getInt("Pose") + 1) % POSE_COUNT);
+        statue.chunk.setChanged();
+        statue.spawnToAll();
         return true;
     }
 
@@ -93,16 +128,6 @@ public abstract class BlockGolemStatue extends BlockTransparentMeta implements F
     @Override
     public int[] getFamilyIds() {
         return CopperFamilies.GOLEM_STATUE;
-    }
-
-    @Override
-    public boolean canBeActivated() {
-        return true;
-    }
-
-    @Override
-    public boolean onActivate(Item item, Player player) {
-        return CopperFamily.super.onActivate(item, player) || super.onActivate(item, player);
     }
 
     @Override
