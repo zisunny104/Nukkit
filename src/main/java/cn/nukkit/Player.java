@@ -802,6 +802,9 @@ public class Player extends EntityHuman implements CommandSender, InventoryHolde
 
         if (!data.isEmpty()) {
             pk.commands = data;
+            // Encode here: the command data is shared with the plugins, so it must not be read on the network thread
+            // while a reload replaces it (that made the enum lookup fail and the session tick throw).
+            pk.tryEncode();
             this.dataPacket(pk);
         }
     }
@@ -3037,7 +3040,8 @@ public class Player extends EntityHuman implements CommandSender, InventoryHolde
                     PlayerInfo transportPlayer = channel.attr(NetherNetChildChannel.PLAYER_INFO).get();
                     if (loginChainData.getParsedIdentityPublicKey() == null
                             || TransportIdentityBinding.mismatch(channel, loginChainData.getParsedIdentityPublicKey()) != null
-                            || (server.xboxAuth && (transportPlayer == null || !loginChainData.getXUID().equals(transportPlayer.xuid())))) {
+                            || ((server.xboxAuth || loginChainData.isXboxAuthed())
+                            && (transportPlayer == null || !loginChainData.getXUID().equals(transportPlayer.xuid())))) {
                         server.getLogger().debug("NetherNet identity mismatch");
                         this.close("", "disconnectionScreen.notAuthenticated");
                         return;

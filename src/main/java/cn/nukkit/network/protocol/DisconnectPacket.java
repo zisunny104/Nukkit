@@ -20,8 +20,10 @@ public class DisconnectPacket extends DataPacket {
     public void decode() {
         this.getVarInt(); // Disconnect fail reason
         this.hideDisconnectionScreen = this.getBoolean();
-        this.message = this.getString();
-        this.filteredMessage = this.getString();
+        if (!this.hideDisconnectionScreen) {
+            this.message = this.getString();
+            this.filteredMessage = this.getString();
+        }
     }
 
     @Override

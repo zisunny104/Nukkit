@@ -51,9 +51,9 @@ public class MoveEntityDeltaPacket extends DataPacket {
         putCoordinate(FLAG_HAS_X, this.x);
         putCoordinate(FLAG_HAS_Y, this.y);
         putCoordinate(FLAG_HAS_Z, this.z);
+        putRotation(FLAG_HAS_PITCH, this.pitchDelta);
         putRotation(FLAG_HAS_YAW, this.yawDelta);
         putRotation(FLAG_HAS_HEAD_YAW, this.headYawDelta);
-        putRotation(FLAG_HAS_PITCH, this.pitchDelta);
 
         this.putBoolean(this.onGround);
         this.putBoolean(this.forceMove);
@@ -74,7 +74,10 @@ public class MoveEntityDeltaPacket extends DataPacket {
 
     private void putRotation(int flag, double value) {
         if ((flags & flag) != 0) {
+            this.putBoolean(true);
             this.putByte((byte) (value / 1.40625));
+        } else {
+            this.putBoolean(false);
         }
     }
 }
