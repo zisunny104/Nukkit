@@ -18,6 +18,7 @@ public class WhitelistCommand extends VanillaCommand {
 
     public WhitelistCommand(String name) {
         super(name, "%nukkit.command.whitelist.description", "%commands.whitelist.usage");
+        this.setAliases(new String[]{"whitelist"});
         this.setPermission(
                 "nukkit.command.whitelist.reload;" +
                         "nukkit.command.whitelist.enable;" +
@@ -28,11 +29,11 @@ public class WhitelistCommand extends VanillaCommand {
         );
         this.commandParameters.clear();
         this.commandParameters.put("1arg", new CommandParameter[]{
-                CommandParameter.newEnum("action", new CommandEnum("WhitelistAction", "on", "off", "list", "reload"))
+                CommandParameter.newEnum("action", new CommandEnum("AllowlistAction", "on", "off", "list", "reload"))
         });
         this.commandParameters.put("2args", new CommandParameter[]{
-                CommandParameter.newEnum("action", new CommandEnum("WhitelistPlayerAction", "add", "remove")),
-                CommandParameter.newType("player", CommandParamType.TARGET)
+                CommandParameter.newEnum("action", new CommandEnum("AllowlistPlayerAction", "add", "remove")),
+                CommandParameter.newType("player", CommandParamType.STRING)
         });
     }
 
@@ -58,12 +59,12 @@ public class WhitelistCommand extends VanillaCommand {
                     Command.broadcastCommandMessage(sender, new TranslationContainer("commands.whitelist.reloaded"));
                     return true;
                 case "on":
-                    sender.getServer().setPropertyBoolean("white-list", true);
+                    setEnabled(sender, true);
                     sender.getServer().whitelistEnabled = true;
                     Command.broadcastCommandMessage(sender, new TranslationContainer("commands.whitelist.enabled"));
                     return true;
                 case "off":
-                    sender.getServer().setPropertyBoolean("white-list", false);
+                    setEnabled(sender, false);
                     sender.getServer().whitelistEnabled = false;
                     Command.broadcastCommandMessage(sender, new TranslationContainer("commands.whitelist.disabled"));
                     return true;
@@ -108,7 +109,16 @@ public class WhitelistCommand extends VanillaCommand {
         return true;
     }
 
+    private static void setEnabled(CommandSender sender, boolean enabled) {
+        sender.getServer().setPropertyBoolean("allow-list", enabled);
+        if (sender.getServer().getProperties().exists("white-list")) {
+            sender.getServer().setPropertyBoolean("white-list", enabled);
+        }
+    }
+
     private static boolean badPerm(CommandSender sender, String perm) {
+        // the permission nodes of on and off are named enable and disable
+        perm = perm.equals("on") ? "enable" : perm.equals("off") ? "disable" : perm;
         if (!sender.hasPermission("nukkit.command.whitelist." + perm)) {
             sender.sendMessage(new TranslationContainer(TextFormat.RED + "%commands.generic.permission"));
 
