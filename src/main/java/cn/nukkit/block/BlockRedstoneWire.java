@@ -1,7 +1,6 @@
 package cn.nukkit.block;
 
 import cn.nukkit.Player;
-import cn.nukkit.event.block.BlockRedstoneEvent;
 import cn.nukkit.event.redstone.RedstoneUpdateEvent;
 import cn.nukkit.item.Item;
 import cn.nukkit.level.Level;
@@ -10,15 +9,11 @@ import cn.nukkit.math.BlockFace.Plane;
 import cn.nukkit.math.Vector3;
 import cn.nukkit.utils.BlockColor;
 
-import java.util.EnumSet;
-
 /**
  * @author Angelic47
  * Nukkit Project
  */
 public class BlockRedstoneWire extends BlockFlowable {
-
-    private boolean canProvidePower = true;
 
     public BlockRedstoneWire() {
         this(0);
@@ -49,7 +44,10 @@ public class BlockRedstoneWire extends BlockFlowable {
         }
 
         this.getLevel().setBlock(block, this, true, false);
-        this.calculateCurrentChanges(true);
+        new RedstoneWireNetwork(this.level).update(this);
+        for (BlockFace blockFace : BlockFace.values()) {
+            this.level.updateAroundRedstone(this.getSideVec(blockFace), blockFace.getOpposite());
+        }
         this.refreshConnections();
 
         for (BlockFace blockFace : Plane.VERTICAL) {
@@ -83,7 +81,7 @@ public class BlockRedstoneWire extends BlockFlowable {
     }
 
     /** Data bits 0-3 are the signal strength, bits 4-11 the official connections north, east, south, west (none 0, side 1, up 2, two bits each). */
-    private static final int POWER_MASK = 0x0F;
+    static final int POWER_MASK = 0x0F;
     private static final int CONNECTION_SHIFT = 4;
     private static final BlockFace[] CONNECTION_FACES = {BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST};
 
@@ -96,6 +94,12 @@ public class BlockRedstoneWire extends BlockFlowable {
         if (this.level == null || this.level.getProvider() instanceof cn.nukkit.level.format.anvil.Anvil) {
             return;
         }
+        // The updates sent before this may have changed the dust again
+        Block current = this.level.getBlock(this);
+        if (!(current instanceof BlockRedstoneWire)) {
+            return;
+        }
+        this.setDamage(current.getDamage());
         int meta = this.getPower();
         boolean upFree = !this.up().isNormalBlock();
         for (int i = 0; i < CONNECTION_FACES.length; i++) {
@@ -113,79 +117,12 @@ public class BlockRedstoneWire extends BlockFlowable {
         if (meta != this.getDamage()) {
             this.setDamage(meta);
             this.level.setBlock(this, this, true, true);
-        }
-    }
-
-    private void calculateCurrentChanges(boolean force) {
-        int meta = this.getPower();
-        int maxStrength = meta;
-        this.canProvidePower = false;
-        int power = this.getIndirectPower();
-
-        this.canProvidePower = true;
-
-        if (power > 0 && power > maxStrength - 1) {
-            maxStrength = power;
-        }
-
-        int strength = 0;
-
-        for (BlockFace face : Plane.HORIZONTAL) {
-            Vector3 v = this.getSideVec(face);
-
-            if (v.getX() == this.getX() && v.getZ() == this.getZ()) {
-                continue;
+            if (this.getPower() > 0) {
+                // Lit dust that turns away from a block no longer powers it, nor what is behind that block
+                for (BlockFace face : BlockFace.values()) {
+                    this.level.updateAroundRedstone(this.getSideVec(face), null);
+                }
             }
-
-
-            strength = this.getMaxCurrentStrength(v, strength);
-
-            boolean vNormal = this.level.getBlock(v).isNormalBlock();
-
-            if (vNormal && !this.level.getBlock(this.getSideVec(BlockFace.UP)).isNormalBlock()) {
-                strength = this.getMaxCurrentStrength(v.getSideVec(BlockFace.UP), strength);
-            } else if (!vNormal) {
-                strength = this.getMaxCurrentStrength(v.getSideVec(BlockFace.DOWN), strength);
-            }
-        }
-
-        if (strength > maxStrength) {
-            maxStrength = strength - 1;
-        } else if (maxStrength > 0) {
-            --maxStrength;
-        } else {
-            maxStrength = 0;
-        }
-
-        if (power > maxStrength - 1) {
-            maxStrength = power;
-        } else if (power < maxStrength && strength <= maxStrength) {
-            maxStrength = Math.max(power, strength - 1);
-        }
-
-        if (meta != maxStrength) {
-            this.level.getServer().getPluginManager().callEvent(new BlockRedstoneEvent(this, meta, maxStrength));
-
-            this.setDamage((this.getDamage() & ~POWER_MASK) | maxStrength);
-            this.level.setBlock(this, this, false, false);
-
-            this.level.updateAroundRedstone(this, null);
-            for (BlockFace face : BlockFace.values()) {
-                this.level.updateAroundRedstone(this.getSideVec(face), face.getOpposite());
-            }
-        } else if (force) {
-            for (BlockFace face : BlockFace.values()) {
-                this.level.updateAroundRedstone(this.getSideVec(face), face.getOpposite());
-            }
-        }
-    }
-
-    private int getMaxCurrentStrength(Vector3 pos, int maxStrength) {
-        if (this.level.getBlockIdAt(pos.getFloorX(), pos.getFloorY(), pos.getFloorZ()) != REDSTONE_WIRE) {
-            return maxStrength;
-        } else {
-            int strength = this.level.getBlockDataAt(pos.getFloorX(), pos.getFloorY(), pos.getFloorZ()) & POWER_MASK;
-            return Math.max(strength, maxStrength);
         }
     }
 
@@ -239,13 +176,15 @@ public class BlockRedstoneWire extends BlockFlowable {
             return 0;
         }
 
-        // Make sure the block still exists to prevent item duplication
-        if (this.level.getBlockIdAt((int) this.x, (int) this.y, (int) this.z) != this.getId()) {
+        // Updates are queued with the block of that moment: make sure it still exists and continue with its current state
+        Block current = this.level.getBlock(this);
+        if (!(current instanceof BlockRedstoneWire)) {
             return 0;
         }
 
-        this.calculateCurrentChanges(false);
-        this.refreshConnections();
+        BlockRedstoneWire wire = (BlockRedstoneWire) current;
+        new RedstoneWireNetwork(this.level).update(wire);
+        wire.refreshConnections();
 
         return Level.BLOCK_UPDATE_REDSTONE;
     }
@@ -255,37 +194,32 @@ public class BlockRedstoneWire extends BlockFlowable {
     }
 
     public int getStrongPower(BlockFace side) {
-        return !this.canProvidePower ? 0 : getWeakPower(side);
+        return this.getWeakPower(side);
     }
 
     public int getWeakPower(BlockFace side) {
-        if (!this.canProvidePower) {
+        int power = this.getPower();
+        if (power == 0 || side == BlockFace.UP) {
+            return power;
+        }
+        if (side == BlockFace.DOWN) {
             return 0;
-        } else {
-            int power = this.getPower();
+        }
 
-            if (power == 0) {
+        BlockFace to = side.getOpposite();
+        if (turnsTo(this.getSide(to), to)) {
+            return power;
+        }
+        if (this.isPowerSourceAt(side)) {
+            // Straight through, unless the dust turns to one of the other sides
+            return this.isPowerSourceAt(side.rotateYCCW()) || this.isPowerSourceAt(side.rotateY()) ? 0 : power;
+        }
+        for (BlockFace face : Plane.HORIZONTAL) {
+            if (face != side && this.isPowerSourceAt(face)) {
                 return 0;
-            } else if (side == BlockFace.UP) {
-                return power;
-            } else {
-                EnumSet<BlockFace> enumset = EnumSet.noneOf(BlockFace.class);
-
-                for (BlockFace face : Plane.HORIZONTAL) {
-                    if (this.isPowerSourceAt(face)) {
-                        enumset.add(face);
-                    }
-                }
-
-                if (side.getAxis().isHorizontal() && enumset.isEmpty()) {
-                    return power;
-                } else if (enumset.contains(side) && !enumset.contains(side.rotateYCCW()) && !enumset.contains(side.rotateY())) {
-                    return power;
-                } else {
-                    return 0;
-                }
             }
         }
+        return power;
     }
 
     private boolean isPowerSourceAt(BlockFace side) {
@@ -306,49 +240,25 @@ public class BlockRedstoneWire extends BlockFlowable {
             BlockFace face = ((BlockRedstoneDiode) block).getFacing();
             return face == side || face.getOpposite() == side;
         } else {
-            return block.isPowerSource() && side != null;
+            return side != null && (block.isPowerSource() || turnsTo(block, side));
         }
+    }
+
+    /**
+     * Dust turns to some blocks that only receive power: pistons, except at the side of their head, target blocks and bells.
+     *
+     * @param side side of the dust the block is at
+     */
+    private static boolean turnsTo(Block block, BlockFace side) {
+        if (block instanceof BlockPistonBase) {
+            return ((BlockPistonBase) block).getFacing() != side.getOpposite();
+        }
+        return block.getId() == TARGET || block.getId() == BELL;
     }
 
     @Override
     public boolean isPowerSource() {
-        return this.canProvidePower;
-    }
-
-    private int getIndirectPower() {
-        int power = 0;
-
-        for (BlockFace face : BlockFace.values()) {
-            int blockPower = this.getIndirectPower(this.getSideVec(face), face);
-
-            if (blockPower >= 15) {
-                return 15;
-            }
-
-            if (blockPower > power) {
-                power = blockPower;
-            }
-        }
-
-        return power;
-    }
-
-    private int getIndirectPower(Vector3 pos, BlockFace face) {
-        Block block = this.level.getBlock(pos);
-        if (block.getId() == Block.REDSTONE_WIRE) {
-            return 0;
-        }
-        return block.isNormalBlock() ? getStrongPower(pos.getSideVec(face), face) : block.getWeakPower(face);
-    }
-
-    private int getStrongPower(Vector3 pos, BlockFace direction) {
-        Block block = this.level.getBlock(pos);
-
-        if (block.getId() == Block.REDSTONE_WIRE) {
-            return 0;
-        }
-
-        return block.getStrongPower(direction);
+        return true;
     }
 
     @Override
