@@ -65,52 +65,36 @@ public abstract class BlockSlab extends BlockTransparentMeta {
 
     @Override
     public boolean place(Item item, Block block, Block target, BlockFace face, double fx, double fy, double fz, Player player) {
-        this.setDamage(this.getDamage() & 0x07);
-        if (face == BlockFace.DOWN) {
-            if (target instanceof BlockSlab && ((BlockSlab) target).doubleSlab == this.doubleSlab && ((BlockSlab) target).hasTopBit() && (target.getDamage() & 0x07) == (this.getDamage() & 0x07)) {
-                this.getLevel().setBlock(target, Block.get(doubleSlab, this.getDamage()), true);
-
-                return true;
-            } else if (block instanceof BlockSlab && ((BlockSlab) block).doubleSlab == this.doubleSlab && (block.getDamage() & 0x07) == (this.getDamage() & 0x07)) {
-                this.getLevel().setBlock(block, Block.get(doubleSlab, this.getDamage()), true);
-
-                return true;
-            } else {
-                this.setTopBit(true);
-            }
-        } else if (face == BlockFace.UP) {
-            if (target instanceof BlockSlab && ((BlockSlab) target).doubleSlab == this.doubleSlab && !((BlockSlab) target).hasTopBit() && (target.getDamage() & 0x07) == (this.getDamage() & 0x07)) {
-                this.getLevel().setBlock(target, Block.get(doubleSlab, this.getDamage()), true);
-
-                return true;
-            } else if (block instanceof BlockSlab && ((BlockSlab) block).doubleSlab == this.doubleSlab && (block.getDamage() & 0x07) == (this.getDamage() & 0x07)) {
-                this.getLevel().setBlock(block, Block.get(doubleSlab, this.getDamage()), true);
-
-                return true;
-            }
-            //TODO: check for collision
-        } else {
-            if (block instanceof BlockSlab && ((BlockSlab) block).doubleSlab == this.doubleSlab) {
-                if ((block.getDamage() & 0x07) == (this.getDamage() & 0x07)) {
-                    this.getLevel().setBlock(block, Block.get(doubleSlab, this.getDamage()), true);
-
-                    return true;
-                }
-
-                return false;
-            } else {
-                if (fy > 0.5) {
-                    this.setTopBit(true);
-                }
-            }
+        this.setTopBit(false);
+        if (canMergeAgainst(target, face)) {
+            return this.getLevel().setBlock(target, Block.get(doubleSlab, this.getDamage()), true);
+        }
+        if (block instanceof BlockSlab) {
+            return canMerge(block) && this.getLevel().setBlock(block, Block.get(doubleSlab, this.getDamage()), true);
         }
 
-        if (block instanceof BlockSlab && ((BlockSlab) block).doubleSlab == this.doubleSlab && (target.getDamage() & 0x07) != (this.getDamage() & 0x07)) {
-            return false;
-        }
+        this.setTopBit(face == BlockFace.DOWN || (face != BlockFace.UP && fy > 0.5));
+        return this.getLevel().setBlock(this, this, true, true);
+    }
 
-        this.getLevel().setBlock(this, this, true, true);
-        return true;
+    public boolean canMergeAgainst(Block target, BlockFace face) {
+        return target instanceof BlockSlab slab
+                && (face == BlockFace.DOWN && slab.hasTopBit() || face == BlockFace.UP && !slab.hasTopBit())
+                && canMerge(slab);
+    }
+
+    private boolean canMerge(Block candidate) {
+        return candidate instanceof BlockSlab slab && slab.doubleSlab == this.doubleSlab
+                && this.slabVariant() == slab.slabVariant();
+    }
+
+    private int slabVariant() {
+        if (!this.hasTopBit()) {
+            return this.getDamage();
+        }
+        BlockSlab lower = (BlockSlab) this.clone();
+        lower.setTopBit(false);
+        return lower.getDamage();
     }
 
     public boolean hasTopBit() {
