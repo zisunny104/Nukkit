@@ -216,7 +216,7 @@ public class GlobalBlockPalette {
             return false;
         }
 
-        blockPalette.registerState(id, data, runtimeId);
+        blockPalette.registerState(id, data, runtimeId, state);
         return true;
     }
 
