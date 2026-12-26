@@ -228,7 +228,7 @@ public class BlockDropper extends BlockSolidMeta implements Faceable {
             dispense();
             return type;
         } else if (type == Level.BLOCK_UPDATE_REDSTONE) {
-            boolean powered = level.isBlockPowered(this) || level.isBlockPowered(this.getSideVec(BlockFace.UP));
+            boolean powered = level.isBlockPowered(this);
             if (powered && !isTriggered()) {
                 this.setTriggered(true);
                 this.level.setBlock((int) this.x, (int) this.y, (int) this.z, BlockLayer.NORMAL, this, false, false, false); // No need to send this to client

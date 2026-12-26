@@ -196,19 +196,7 @@ public abstract class BlockPistonBase extends BlockSolidMeta implements Faceable
             }
         }
 
-        if (this.level.isSidePowered(this, BlockFace.DOWN)) {
-            return true;
-        } else {
-            Vector3 pos = this.getSideVec(BlockFace.UP);
-
-            for (BlockFace side : BlockFace.values()) {
-                if (side != BlockFace.DOWN && this.level.isSidePowered(pos.getSideVec(side), side)) {
-                    return true;
-                }
-            }
-
-            return false;
-        }
+        return false;
     }
 
     private void updateBlockEntity(boolean extending) {
