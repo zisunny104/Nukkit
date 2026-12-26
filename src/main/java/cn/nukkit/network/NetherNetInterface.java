@@ -28,14 +28,29 @@ import org.cloudburstmc.netty.util.nethernet.NetherNetLogging;
 import org.cloudburstmc.netty.util.nethernet.OperatorIdentity;
 import org.cloudburstmc.netty.util.nethernet.TokenTrust;
 import org.jose4j.jwt.JwtClaims;
+import org.jose4j.lang.JoseException;
 import tel.schich.libdatachannel.LibDataChannelArchDetect;
 import tel.schich.libdatachannel.PeerConnectionConfiguration;
 
+import javax.naming.InvalidNameException;
+import javax.naming.ldap.LdapName;
+import javax.naming.ldap.Rdn;
+import javax.security.auth.x500.X500Principal;
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
 import java.lang.reflect.Constructor;
 import java.net.InetSocketAddress;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.GeneralSecurityException;
+import java.security.KeyStore;
+import java.security.KeyStoreException;
+import java.security.PrivateKey;
+import java.security.PublicKey;
+import java.security.cert.Certificate;
+import java.security.cert.X509Certificate;
+import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 
@@ -71,6 +86,11 @@ public class NetherNetInterface implements AdvancedSourceInterface {
             String advertisedAddressesString = server.getPropertyString("advertised-addresses", "");
             Set<String> advertisedAddresses = advertisedAddressesString.isBlank() ? null : new HashSet<>(Arrays.asList(advertisedAddressesString.split(",")));
 
+            File identityFile = new File("nethernet-identity.p12");
+            OperatorIdentity identity = identityFile.isFile()
+                    ? fromKeystore(identityFile, server.getPropertyString("nethernet-identity-password", "nethernet"))
+                    : OperatorIdentity.fromPemOrCreate(new File("identity.pem"), "Nukkit");
+
             NetherNetHTTPServerSignaling.Builder signallingBuilder = new NetherNetHTTPServerSignaling.Builder()
                     .setIceOnLocalPort(false)
                     .setTokenTrust(new TokenTrust() {
@@ -89,7 +109,7 @@ public class NetherNetInterface implements AdvancedSourceInterface {
                     .setPlayerFilter((host, player) -> this.addressBlocks.isBlocked(player.remoteAddress()) ? JoinRefusal.REJECTED : null)
                     .setMaxConnectionsPerAddress(server.getPropertyInt("connections-per-address", 8))
                     .setAdvertisedAddresses(advertisedAddresses)
-                    .setIdentity(OperatorIdentity.fromPemOrCreate(new File("identity.pem"), "Nukkit"))
+                    .setIdentity(identity)
                     .setMotdProvider((host, address, client) -> {
                         QueryRegenerateEvent info = this.server.getQueryInformation();
 
@@ -97,7 +117,7 @@ public class NetherNetInterface implements AdvancedSourceInterface {
                                 .setServerName(info.getServerName())
                                 .setLevelName(info.getWorld())
                                 .setProtocol(ProtocolInfo.CURRENT_PROTOCOL)
-                                .setVersion(ProtocolInfo.MINECRAFT_VERSION_NETWORK)
+                                .setVersion(ProtocolInfo.MINECRAFT_VERSION_ADVERTISED)
                                 .setPlayerCount(info.getPlayerCount())
                                 .setMaxPlayerCount(info.getMaxPlayerCount())
                                 .setOnlineAuth(server.xboxAuth)
@@ -106,11 +126,20 @@ public class NetherNetInterface implements AdvancedSourceInterface {
                     });
 
             Path httpsConfig = Path.of("keystore.p12");
-            boolean https = Files.isRegularFile(httpsConfig);
-            if (https) {
+            String httpsCert = server.getPropertyString("nethernet-https-cert", "");
+            String httpsKey = server.getPropertyString("nethernet-https-key", "");
+            boolean pem = !httpsCert.isBlank() && !httpsKey.isBlank();
+            boolean https = pem || Files.isRegularFile(httpsConfig);
+            if (pem) {
+                signallingBuilder.setHttpsPem(new File(httpsCert), new File(httpsKey));
+            } else if (https) {
                 signallingBuilder.setHttpsKeystore(httpsConfig.toFile(), server.getPropertyString("nethernet-keystore-password", ""));
             }
 
+            String trustedProxies = server.getPropertyString("nethernet-trusted-proxies", "");
+            if (!trustedProxies.isBlank()) {
+                signallingBuilder.setForwardedForProxies(Arrays.asList(trustedProxies.split(",")));
+            }
             this.netherNetSignaling = signallingBuilder.build();
 
             this.eventLoopGroup = new NioEventLoopGroup();
@@ -299,5 +328,52 @@ public class NetherNetInterface implements AdvancedSourceInterface {
             session.sendPacket(packet);
         }
         return null;
+    }
+    // Preserve the configured PKCS12 operator identity across upgrades.
+    private static OperatorIdentity fromKeystore(File keystore, String password) throws GeneralSecurityException, IOException, JoseException {
+        char[] pwd = password.toCharArray();
+
+        KeyStore ks = KeyStore.getInstance("PKCS12");
+        try (FileInputStream fis = new FileInputStream(keystore)) {
+            ks.load(fis, pwd);
+        }
+
+        // Find the first key in the keystore and extract the certificate
+        String alias = findKeyAlias(ks);
+        PrivateKey privateKey = (PrivateKey) ks.getKey(alias, pwd);
+        Certificate cert = ks.getCertificate(alias);
+        PublicKey publicKey = cert.getPublicKey();
+
+        // Extract the expiry and common name from the cert if they exist
+        Instant expiry = null;
+        String domain = "";
+        if (cert instanceof X509Certificate) {
+            X509Certificate x509 = (X509Certificate) cert;
+            expiry = x509.getNotAfter().toInstant();
+            domain = extractCommonName(x509.getSubjectX500Principal());
+        }
+
+        return new OperatorIdentity(privateKey, publicKey, expiry, domain);
+    }
+
+    private static String findKeyAlias(KeyStore keyStore) throws KeyStoreException {
+        for (String candidate : Collections.list(keyStore.aliases())) {
+            if (keyStore.isKeyEntry(candidate)) {
+                return candidate;
+            }
+        }
+        throw new KeyStoreException("No private key entry found in identity keystore");
+    }
+
+    private static String extractCommonName(X500Principal principal) {
+        try {
+            LdapName name = new LdapName(principal.getName());
+            for (Rdn rdn : name.getRdns()) {
+                if (rdn.getType().equalsIgnoreCase("CN")) {
+                    return rdn.getValue().toString();
+                }
+            }
+        } catch (InvalidNameException ignored) { }
+        return "";
     }
 }
