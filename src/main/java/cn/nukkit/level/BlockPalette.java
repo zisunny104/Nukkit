@@ -11,6 +11,9 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import lombok.Data;
 import lombok.extern.log4j.Log4j2;
 
+import java.util.HashMap;
+import java.util.Map;
+
 @Data
 @Log4j2
 public class BlockPalette {
@@ -18,6 +21,7 @@ public class BlockPalette {
     private final int protocol;
     private final Int2IntMap legacyToRuntimeId = new Int2IntOpenHashMap();
     private final Int2IntMap runtimeIdToLegacy = new Int2IntOpenHashMap();
+    private final Map<CompoundTag, Integer> stateToLegacy = new HashMap<>();
     private final Int2ObjectMap<CompoundTag> legacyToState = new Int2ObjectOpenHashMap<>();
     private volatile boolean locked;
 
@@ -31,14 +35,13 @@ public class BlockPalette {
         this.locked = false;
         this.legacyToRuntimeId.clear();
         this.runtimeIdToLegacy.clear();
+        this.stateToLegacy.clear();
         this.legacyToState.clear();
     }
 
-    /**
-     * Registers a block and keeps its palette entry, the entry is only referenced and not copied.
-     */
     public void registerState(int blockId, int data, int runtimeId, CompoundTag blockState) {
         this.registerState(blockId, data, runtimeId);
+        this.stateToLegacy.putIfAbsent(blockState, blockId << Block.DATA_BITS | data);
         this.legacyToState.putIfAbsent(blockId << Block.DATA_BITS | data, blockState);
     }
 
@@ -88,6 +91,10 @@ public class BlockPalette {
 
     public int getLegacyFullId(int runtimeId) {
         return this.runtimeIdToLegacy.get(runtimeId);
+    }
+
+    public int getLegacyFullId(CompoundTag state) {
+        return this.stateToLegacy.getOrDefault(state, -1);
     }
 
     /**

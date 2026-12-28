@@ -80,10 +80,16 @@ public interface CopperFamily extends Oxidizable, Waxable {
     }
 
     private Block stateAt(int index) {
+        if (CopperBlockIds.isShared(this.getId())) {
+            return Block.get(this.getId(), CopperBlockIds.withVariant(this.getDamage(), index));
+        }
         return Block.get(this.getFamilyIds()[index], this.getDamage());
     }
 
     private int indexInFamily() {
+        if (CopperBlockIds.isShared(this.getId())) {
+            return CopperBlockIds.variant(this.getDamage());
+        }
         int[] ids = this.getFamilyIds();
         for (int i = 0; i < ids.length; i++) {
             if (ids[i] == this.getId()) {

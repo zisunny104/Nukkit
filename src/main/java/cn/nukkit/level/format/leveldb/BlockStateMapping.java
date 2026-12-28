@@ -1,6 +1,7 @@
 package cn.nukkit.level.format.leveldb;
 
 import cn.nukkit.block.Block;
+import cn.nukkit.block.BlockVariantIds;
 import cn.nukkit.block.BlockID;
 import cn.nukkit.block.ConnectionBlock;
 import cn.nukkit.level.format.leveldb.structure.BlockStateSnapshot;
@@ -149,6 +150,11 @@ public class BlockStateMapping {
     }
 
     public BlockStateSnapshot getState(int legacyId, int data) {
+        int canonical = BlockVariantIds.canonicalFullId(legacyId, data);
+        if (canonical != (legacyId << Block.DATA_BITS | data)) {
+            legacyId = canonical >> Block.DATA_BITS;
+            data = canonical & Block.DATA_MASK;
+        }
         int runtimeId = this.legacyMapper.legacyToRuntime(legacyId, data);
         if (runtimeId == -1) {
             log.warn("Can not find state! No legacy2runtime mapping for " + legacyId + ":" + data);

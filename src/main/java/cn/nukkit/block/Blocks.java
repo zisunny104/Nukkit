@@ -454,8 +454,6 @@ class Blocks {
         //
         list[COPPER_ORE] = BlockOreCopper.class; //566
         list[LIGHTNING_ROD] = BlockLightningRod.class; //567
-        list[HEAVY_CORE] = BlockHeavyCore.class; //571
-        list[CRAFTER] = BlockCrafter.class; //568
         list[VAULT] = BlockVault.class; //569
         list[TRIAL_SPAWNER] = BlockTrialSpawner.class; //570
         //
@@ -463,6 +461,8 @@ class Blocks {
         list[217] = BlockStructureVoid.class;
         list[720] = BlockClientRequestPlaceholder.class;
         BlockElements.register(list);
+        list[CRAFTER] = BlockCrafter.class; //568
+        list[HEAVY_CORE] = BlockHeavyCore.class; //571
         list[DRIPSTONE_BLOCK] = BlockDripstone.class; //572
         list[ROOTED_DIRT] = BlockDirtRooted.class; //573
         list[HANGING_ROOTS] = BlockRootsHanging.class; //574
@@ -801,7 +801,7 @@ class Blocks {
         list[POPLAR_STANDING_SIGN] = BlockPoplarStandingSign.class; //1099
         list[POPLAR_WALL_SIGN] = BlockPoplarWallSign.class; //1100
         list[POPLAR_SAPLING] = BlockPoplarSapling.class; //1101
-        list[YELLOW_POPLAR_LEAVES] = BlockYellowPoplarLeaves.class; //1102
+        list[POPLAR_LEAVES] = BlockPoplarLeaves.class; //1102
         list[ORANGE_POPLAR_LEAVES] = BlockOrangePoplarLeaves.class; //1103
         list[RED_POPLAR_LEAVES] = BlockRedPoplarLeaves.class; //1104
         list[CINNABAR] = BlockCinnabar.class; //1105
@@ -842,12 +842,12 @@ class Blocks {
         list[RESIN_BRICK_DOUBLE_SLAB] = BlockDoubleResinBrickSlab.class; //1140
         list[RESIN_BRICK_STAIRS] = BlockResinBrickStairs.class; //1141
         list[RESIN_BRICK_WALL] = BlockResinBrickWall.class; //1142
-        list[WHITE_CONCRETE_SLAB] = BlockSlabWhiteConcrete.class; //1143
-        list[WHITE_CONCRETE_DOUBLE_SLAB] = BlockDoubleSlabWhiteConcrete.class; //1144
-        list[WHITE_CONCRETE_STAIRS] = BlockStairsWhiteConcrete.class; //1145
-        list[WHITE_WOOL_SLAB] = BlockSlabWhiteWool.class; //1146
-        list[WHITE_WOOL_DOUBLE_SLAB] = BlockDoubleSlabWhiteWool.class; //1147
-        list[WHITE_WOOL_STAIRS] = BlockStairsWhiteWool.class; //1148
+        list[WHITE_CONCRETE_SLAB] = BlockSlabConcrete.class; //1143
+        list[WHITE_CONCRETE_DOUBLE_SLAB] = BlockDoubleSlabConcrete.class; //1144
+        list[WHITE_CONCRETE_STAIRS] = BlockStairsConcrete.class; //1145
+        list[WHITE_WOOL_SLAB] = BlockSlabWool.class; //1146
+        list[WHITE_WOOL_DOUBLE_SLAB] = BlockDoubleSlabWool.class; //1147
+        list[WHITE_WOOL_STAIRS] = BlockStairsWool.class; //1148
         list[ORANGE_CONCRETE_SLAB] = BlockSlabOrangeConcrete.class; //1149
         list[ORANGE_CONCRETE_DOUBLE_SLAB] = BlockDoubleSlabOrangeConcrete.class; //1150
         list[ORANGE_CONCRETE_STAIRS] = BlockStairsOrangeConcrete.class; //1151

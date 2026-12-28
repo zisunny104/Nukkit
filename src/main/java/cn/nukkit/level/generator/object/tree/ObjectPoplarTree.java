@@ -2,6 +2,7 @@ package cn.nukkit.level.generator.object.tree;
 
 import cn.nukkit.block.Block;
 import cn.nukkit.block.BlockID;
+import cn.nukkit.block.BlockPoplarLeaves;
 import cn.nukkit.level.ChunkManager;
 import cn.nukkit.math.NukkitRandom;
 import cn.nukkit.math.Vector3;
@@ -33,7 +34,9 @@ public class ObjectPoplarTree extends TreeGenerator {
         int x = position.getFloorX();
         int y = position.getFloorY();
         int z = position.getFloorZ();
-        Block leaves = Block.get(this.leafId >= 0 ? this.leafId : BlockID.YELLOW_POPLAR_LEAVES + rand.nextBoundedInt(3));
+        Block leaves = this.leafId >= 0
+                ? Block.get(this.leafId)
+                : Block.get(BlockID.POPLAR_LEAVES, BlockPoplarLeaves.Color.random(rand).data());
 
         int height = 7 + rand.nextBoundedInt(5);
         int radius = RADIUS[rand.nextBoundedInt(RADIUS.length)];
@@ -94,7 +97,7 @@ public class ObjectPoplarTree extends TreeGenerator {
     }
 
     protected boolean overridable(int id) {
-        return this.canGrowInto(id) || id == BlockID.POPLAR_LOG || (id >= BlockID.YELLOW_POPLAR_LEAVES && id <= BlockID.RED_POPLAR_LEAVES) || id == BlockID.SNOW_LAYER;
+        return this.canGrowInto(id) || id == BlockID.POPLAR_LOG || id == BlockID.POPLAR_LEAVES || id == BlockID.SNOW_LAYER;
     }
 
     private void set(ChunkManager level, int x, int y, int z, Block b) {

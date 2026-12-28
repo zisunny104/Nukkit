@@ -3,6 +3,7 @@ package cn.nukkit.item;
 import cn.nukkit.Nukkit;
 import cn.nukkit.block.Block;
 import cn.nukkit.block.BlockID;
+import cn.nukkit.block.BlockVariantIds;
 import cn.nukkit.item.RuntimeItems.MappingEntry;
 import cn.nukkit.level.GlobalBlockPalette;
 import cn.nukkit.nbt.NBTIO;
@@ -173,7 +174,9 @@ public class RuntimeItemMapping {
                     }
                 }
 
-                damage = fullId & Block.DATA_MASK;
+                int blockId = fullId >> Block.DATA_BITS;
+                int blockData = fullId & Block.DATA_MASK;
+                damage = BlockVariantIds.stateData(blockId, blockData);
             }
         }
 
