@@ -126,8 +126,9 @@ public class NetworkChunkSerializer {
         }
 
         BinaryStream stream = ThreadCache.binaryStream.get().reset();
+        int offset = ((cn.nukkit.level.format.Chunk) chunk).getSectionOffset();
         for (int i = 0; i < sections; i++) {
-            PalettedBlockStorage storage = chunk.getBiomeStorage(i);
+            PalettedBlockStorage storage = chunk.getBiomeStorage(i - offset);
             storage.writeTo(stream, Biome::getBiomeIdOrCorrect);
 
         }
