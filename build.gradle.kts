@@ -58,6 +58,7 @@ dependencies {
     compileOnly(libs.lombok)
     annotationProcessor(libs.lombok)
 
+    testImplementation("org.mockito:mockito-core:5.15.2")
     testImplementation(libs.bundles.junit)
     testImplementation("org.mockito:mockito-core:5.15.2")
     testCompileOnly(libs.lombok)
