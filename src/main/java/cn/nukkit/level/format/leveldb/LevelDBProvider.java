@@ -269,13 +269,22 @@ public class LevelDBProvider implements LevelProvider {
 
     private synchronized BaseFullChunk readOrCreateChunk(int chunkX, int chunkZ, boolean create) {
         BaseFullChunk chunk = null;
+        boolean unreadable = false;
         try {
             chunk = this.readChunk(chunkX, chunkZ);
         } catch (Exception ex) {
+            unreadable = true;
             Server.getInstance().getLogger().error("Failed to read chunk " + chunkX + ", " + chunkZ, ex);
         }
 
-        if (chunk == null && create) {
+        if (unreadable && create) {
+            // Callers need a chunk, but the stored data must survive: neither generate nor save this one
+            LevelDBChunk placeholder = this.getEmptyChunk(chunkX, chunkZ);
+            placeholder.setState(ChunkBuilder.STATE_FINISHED);
+            placeholder.setUnreadable();
+            placeholder.setChanged(false);
+            chunk = placeholder;
+        } else if (chunk == null && create) {
             chunk = this.getEmptyChunk(chunkX, chunkZ);
         } else if (chunk == null) {
             return null;
@@ -390,7 +399,7 @@ public class LevelDBProvider implements LevelProvider {
         LevelDBChunk chunk = (LevelDBChunk) chunk0;
         chunk.setX(chunkX);
         chunk.setZ(chunkZ);
-        if (!chunk.isGenerated()) {
+        if (!chunk.isGenerated() || chunk.isUnreadable()) {
             return CompletableFuture.completedFuture(null);
         }
         chunk.setChanged(false);
@@ -404,7 +413,7 @@ public class LevelDBProvider implements LevelProvider {
         LevelDBChunk chunk = (LevelDBChunk) chunk0;
         chunk.setX(chunkX);
         chunk.setZ(chunkZ);
-        if (!chunk.isGenerated()) {
+        if (!chunk.isGenerated() || chunk.isUnreadable()) {
             return;
         }
         chunk.setChanged(false);

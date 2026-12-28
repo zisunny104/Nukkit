@@ -28,6 +28,7 @@ public class LevelDBChunk extends BaseChunk {
     private final Lock writeLock = new ReentrantLock();
 
     private final DimensionData dimensionData;
+    private boolean unreadable;
 
     public LevelDBChunk(Class<? extends LevelProvider> providerClass) {
         this(null, new LevelDBChunkSection[0], null, null, null);
@@ -164,6 +165,17 @@ public class LevelDBChunk extends BaseChunk {
         }
         this.biomes3d = biomes;
         this.setChanged();
+    }
+
+    /**
+     * Marks a placeholder for stored data that could not be read; it is never saved over that data.
+     */
+    public void setUnreadable() {
+        this.unreadable = true;
+    }
+
+    public boolean isUnreadable() {
+        return this.unreadable;
     }
 
     @Override
