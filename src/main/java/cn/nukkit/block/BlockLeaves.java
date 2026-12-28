@@ -115,29 +115,27 @@ public class BlockLeaves extends BlockTransparentMeta {
 
     @Override
     public int onUpdate(int type) {
-        if (type == Level.BLOCK_UPDATE_NORMAL && !isPersistent() && !isCheckDecay()) {
-            if (this.level.getBlockIdAt((int) this.x, (int) this.y, (int) this.z) != this.getId()) {
-                return 0;
-            }
-
-            setCheckDecay(true);
-            getLevel().setBlock((int) this.x, (int) this.y, (int) this.z, BlockLayer.NORMAL, this, false, false, false); // No need to send this to client
-
+        if (type == Level.BLOCK_UPDATE_NORMAL && !isDecayProtected()) {
+            // delayed so that a tree being felled settles first
+            this.getLevel().scheduleUpdate(this, ThreadLocalRandom.current().nextInt(20, 200));
             return Level.BLOCK_UPDATE_NORMAL;
-        } else if (type == Level.BLOCK_UPDATE_RANDOM && isCheckDecay() && !isPersistent()) {
+        } else if (type == Level.BLOCK_UPDATE_SCHEDULED && !isDecayProtected() && !findLog()) {
             LeavesDecayEvent ev = new LeavesDecayEvent(this);
             Server.getInstance().getPluginManager().callEvent(ev);
 
-            if (ev.isCancelled() || findLog()) {
-                setCheckDecay(false);
-                getLevel().setBlock((int) this.x, (int) this.y, (int) this.z, BlockLayer.NORMAL, this, false, false, false); // No need to send this to client
-            } else {
+            if (!ev.isCancelled()) {
                 getLevel().useBreakOn(this);
             }
-
-            return Level.BLOCK_UPDATE_RANDOM;
+            return Level.BLOCK_UPDATE_SCHEDULED;
         }
         return 0;
+    }
+
+    /**
+     * Either flag protects: older versions saved hand placed leaves with the update flag.
+     */
+    private boolean isDecayProtected() {
+        return isPersistent() || isCheckDecay();
     }
 
     public boolean isCheckDecay() {
